@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Hora">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Hora</title>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;
+--bg0:#0b1a09;--card:#0a0c0a;--btn:#111611;--inset:#050805;--meterbg:#1a211a;--bar:#2a362a;--over:#102010;--clk1:#0c1a0a;
+--text:#eaf5e8;--muted:#7d8a7b;--line:rgba(68,214,44,.22);--g:#44d62c;--glow:rgba(68,214,44,.45);--soft:rgba(68,214,44,.18);--chipbg:rgba(68,214,44,.14);--on:#031200}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 35%,var(--bg0) 0,#000 60%) fixed;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.3}
+main{max-width:1180px;margin:0 auto;padding:calc(52px + env(safe-area-inset-top,0px)) 14px calc(40px + env(safe-area-inset-bottom,0px))}
+.topbar{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:15;display:flex;gap:6px}
+.topbar button{padding:6px 11px;font-size:1.05rem}
+.pill{font-size:.8rem!important;color:var(--muted)}
+.pill.ok{color:var(--g)}.pill.err{color:#ff7a59}
+.layout{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:14px;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.mid{align-self:start;position:sticky;top:0;z-index:2}
+.wide{grid-column:1/-1;display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(max-width:860px) and (orientation:portrait),(max-width:600px){.layout{grid-template-columns:1fr 1fr}.col,.wide{display:contents}.mid{grid-column:1/-1;order:0;position:static}.tile[data-card]{order:var(--o)}}
+@media(max-width:520px){.layout{grid-template-columns:1fr}}
+@media(max-height:520px) and (orientation:landscape){main{padding:calc(44px + env(safe-area-inset-top,0px)) calc(10px + env(safe-area-inset-right,0px)) 24px calc(10px + env(safe-area-inset-left,0px))}.layout,.col,.wide{gap:10px}.tile{padding:10px}.clock{padding:8px}.clock svg{max-width:min(400px,54vh)}.dig{font-size:1.5rem!important}#hi{display:none}.topbar{right:calc(10px + env(safe-area-inset-right,0px))}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;transition:transform .2s,box-shadow .2s,border-color .2s;position:relative;min-width:0}
+.tile::before{content:"";position:absolute;left:14px;top:-1px;width:36px;height:2px;background:var(--g);box-shadow:0 0 10px var(--g)}
+.tile:hover,.tile:focus-within{transform:scale(1.02);border-color:var(--g);box-shadow:0 0 22px var(--glow)}
+.tile h2{margin:0;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g);font-weight:600}
+.big{font-size:2rem;font-weight:600;line-height:1}
+.big small{font-size:.85rem;color:var(--muted);font-weight:400}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lab{color:var(--muted);font-size:.85rem}
+.gr{color:var(--g)}
+button{font:inherit;cursor:pointer;color:var(--text);background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+button:hover,button:focus-visible{border-color:var(--g);outline:none;box-shadow:0 0 8px var(--glow)}
+.pri{background:var(--g);border-color:var(--g);color:var(--on);font-weight:600}
+.glasses{display:flex;gap:5px;flex-wrap:wrap}
+.glass{width:20px;height:30px;padding:0;border-radius:4px 4px 8px 8px;background:transparent;border:2px solid var(--line)}
+.glass.on{background:var(--g);border-color:var(--g);box-shadow:0 0 8px var(--glow)}
+.meter{height:7px;border-radius:99px;background:var(--meterbg);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--g);box-shadow:0 0 8px var(--g);transition:width .3s}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chips button{padding:4px 9px;font-size:.8rem}
+.chips button.cst{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 10px}.chips button.cst small{font-size:.7rem}.chips button.cst.on svg{color:var(--on)}.chips button.on{background:var(--g);color:var(--on);border-color:var(--g)}
+.moods{display:flex;gap:4px;flex-wrap:wrap}
+.moods button{font-size:1.45rem;padding:4px 8px;line-height:1}
+.moods button.on{border-color:var(--g);box-shadow:0 0 10px var(--glow);background:var(--chipbg)}
+.clock{align-items:center;justify-content:center;text-align:center;padding:18px;background:radial-gradient(circle at 50% 40%,var(--clk1),var(--inset));border-color:var(--g);box-shadow:0 0 30px var(--soft)}
+.clock:hover{transform:none}.clock::before{display:none}
+.clock svg{width:100%;max-width:400px;height:auto;filter:drop-shadow(0 0 10px var(--soft))}
+.dig{font-size:2.4rem;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.dt{color:var(--muted)}
+.linkbtn{background:none;border:0;border-radius:8px;padding:3px 8px;color:var(--muted);font-size:1rem}
+.linkbtn:hover,.linkbtn:focus-visible{color:var(--g);box-shadow:none;text-decoration:underline}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto}
+li{display:flex;gap:8px;align-items:flex-start}
+li input[type=checkbox]{margin-top:4px;accent-color:var(--g)}
+li label{flex:1;word-break:break-word;cursor:pointer}
+li.done label{text-decoration:line-through;color:var(--muted)}
+li .x,.x{border:0;background:none;padding:0 4px;color:var(--muted)}
+.t{color:var(--g);font-size:.8rem;margin-right:4px}
+.add{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+input[type=text],input[type=time],input[type=date],input[type=number],select,textarea{font:inherit;color:var(--text);background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:0;color-scheme:dark}
+.add input[type=text]{flex:1;min-width:120px}
+textarea{width:100%;resize:vertical;min-height:70px}
+.cdi{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.cdi b{font-variant-numeric:tabular-nums;color:var(--g)}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;background:#000;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px));display:none}
+.ov.open{display:block}
+.ovh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;max-width:1180px;margin:0 auto 12px}
+.ovh h2{margin:0;font-size:1.2rem}
+.seg{display:flex;gap:4px;flex-wrap:wrap;max-width:1180px;margin:0 auto 12px}
+.seg button.on{background:var(--g);color:var(--on);border-color:var(--g);font-weight:600}
+.legend{max-width:1180px;margin:0 auto 10px;font-size:.8rem;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+.body{max-width:1180px;margin:0 auto}
+.wk{display:flex;flex-direction:column;gap:12px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.day.today{border-color:var(--g);box-shadow:0 0 14px var(--glow)}
+.dhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.dhd b{font-size:1rem}.dhd b span{color:var(--muted);font-size:.85rem;margin-left:6px;font-weight:400}
+.hb{color:var(--g);font-size:.8rem;margin-left:8px;font-weight:600}
+.hb.obs{color:var(--muted);font-weight:400}
+.hb.bd{font-weight:500}.tile[data-card=cal]{cursor:pointer}body.editing .tile[data-card=cal]{cursor:grab}.yd.bdy{outline:1px dashed var(--g);outline-offset:-1px}.pomo{border-top:1px solid var(--line);padding-top:6px;margin-top:2px}.pr{display:flex;align-items:center;gap:8px}.pr b{font-size:1.05rem;font-variant-numeric:tabular-nums;letter-spacing:.03em}.pr .lab{flex:1;min-width:0;font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pb{display:flex;gap:4px}.pb button{padding:2px 9px;font-size:.8rem;min-height:26px;line-height:1}.pomo .meter{margin:6px 0 0}.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}input[type=color]{width:42px;height:34px;padding:2px;background:none;border:1px solid var(--line);border-radius:8px;flex:0 0 42px}
+.dhd .add{margin-top:0}
+.strip{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+.strip.wrap{flex-wrap:wrap;overflow:visible}
+.cell{flex:0 0 112px;min-height:86px;border:1px solid var(--line);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:3px;background:var(--inset)}
+.strip.wrap .cell{flex:1 0 120px}
+.cell.over,.mc.over{border-color:var(--g);box-shadow:0 0 12px var(--glow);background:var(--over)}
+.cell.now{border-color:var(--g)}
+.cell .h{font-size:.7rem;color:var(--muted)}
+.chip{background:var(--chipbg);border:1px solid var(--g);border-left-width:4px;border-radius:6px;padding:3px 5px;font-size:.8rem;cursor:grab;display:flex;gap:4px;align-items:flex-start;word-break:break-word;-webkit-touch-callout:none;user-select:none}
+.chip span{flex:1;cursor:pointer}
+.mdl{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:14px}.mdl.open{display:flex}.mdl .box{width:100%;max-width:420px;margin:0}.fcol{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.fcol .add{margin-top:0}.carry{margin-top:6px;align-self:flex-start}
+.chip.done span{text-decoration:line-through;color:var(--muted)}
+.chip.dragging{opacity:.4}
+.chip input{margin:2px 0 0;accent-color:var(--g)}
+.chip .x{padding:0 2px;font-size:.75rem}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.mh{text-align:center;color:var(--muted);font-size:.8rem;padding:2px}
+.mc{min-height:96px;border:1px solid var(--line);border-radius:8px;padding:4px;background:var(--inset);cursor:pointer;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0}
+.mc.out{opacity:.4}
+.mc.today{border-color:var(--g);box-shadow:0 0 10px var(--glow)}
+.mc.pub{background:var(--chipbg)}
+.mc:hover{border-color:var(--g)}
+.mn{font-size:.85rem;font-weight:600}
+.mc.pub .mn{color:var(--g)}
+.hn{font-size:.68rem;color:var(--g);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc.obs .hn{color:var(--muted)}
+.mchip{font-size:.7rem;border-left:3px solid var(--g);background:var(--chipbg);border-radius:4px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab}
+.mchip.done{text-decoration:line-through;color:var(--muted)}
+.more{font-size:.68rem;color:var(--muted)}
+@media(max-width:560px){.mc{min-height:62px;padding:2px}.mchip{font-size:0;height:5px;padding:0;border-radius:3px}.hn{font-size:0;height:4px;background:var(--g);border-radius:2px}.mc.obs .hn{background:var(--muted)}.more{font-size:.6rem}}
+.yr{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.ym{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.ym h4{margin:0 0 6px;color:var(--g);cursor:pointer;font-size:.9rem}
+.yg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.yh{font-style:normal;color:var(--muted);font-size:.7rem}
+.yd{padding:3px 0;font-size:.78rem;border-radius:6px;border:1px solid transparent;background:none;position:relative}
+.yd.has::after{content:"";position:absolute;left:50%;bottom:1px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--g)}
+.yd.pub{background:var(--chipbg);color:var(--g);font-weight:700}
+.yd.obs{border-color:var(--line)}
+.yd.today{border-color:var(--g);box-shadow:0 0 8px var(--glow)}
+.hl{display:flex;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.hl .hd{color:var(--g);min-width:90px;font-variant-numeric:tabular-nums}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.bars{display:flex;gap:3px;align-items:flex-end;height:120px;margin-top:8px}
+.bc{flex:1;min-width:0;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:.68rem;color:var(--muted)}
+.bc i{display:block;width:100%;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px}
+.bc i.ok{background:var(--g);box-shadow:0 0 8px var(--glow)}
+.mgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mgrid span{font-size:1.3rem;text-align:center;min-width:34px}
+.mgrid small{display:block;font-size:.62rem;color:var(--muted)}
+.note{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.note small{color:var(--muted);min-width:56px}
+.box{max-width:760px;margin:0 auto 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.box h3{margin:0 0 10px;color:var(--g);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+.fr{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0;flex-wrap:wrap}
+.fr input[type=number]{width:90px}
+.ci{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ci .nm{flex:1;min-width:0;word-break:break-word}
+.pres{display:flex;gap:12px;flex-wrap:wrap}
+.pre{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.pre.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card),0 0 12px var(--glow)}
+.cw{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.wheel{position:relative;width:150px;height:150px;flex:0 0 150px;border-radius:50%;background:conic-gradient(from 0deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);touch-action:none;cursor:pointer}
+.wc{position:absolute;inset:28px;border-radius:50%;background:var(--g);box-shadow:0 0 14px var(--glow);pointer-events:none}
+.wm{position:absolute;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 6px #000;margin:-8px 0 0 -8px;pointer-events:none}
+.sl{display:flex;flex-direction:column;gap:10px;flex:1;min-width:180px}
+.sl label{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--muted);font-size:.85rem}
+.sl input[type=range]{accent-color:var(--g);flex:1}
+.tile.dragging{opacity:.3}
+.ghost{position:fixed;z-index:60;pointer-events:none;opacity:.92;box-shadow:0 10px 34px var(--glow);transform:rotate(1.2deg);transition:none}
+body.editing .tile:not(.clock){cursor:grab;outline:2px dashed var(--g);outline-offset:-2px;touch-action:none;user-select:none;-webkit-user-select:none}
+body.editing .tile:not(.clock)>*{pointer-events:none}
+body.editing .tile:hover,body.editing .tile:focus-within{transform:none;box-shadow:none}
+body.editing .col,body.editing .wide{min-height:90px;outline:1px dashed var(--line);outline-offset:2px;border-radius:12px}
+body.editing #editbtn{background:var(--g);color:var(--on);border-color:var(--g)}
+.editbar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;background:var(--card);border:1px solid var(--g);box-shadow:0 0 20px var(--glow);border-radius:14px;padding:10px 14px;display:none;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 24px);font-size:.9rem}
+body.editing .editbar{display:flex}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="topbar"><button class="pill" id="pill" data-act="opendata" aria-label="Κατάσταση συγχρονισμού"></button><button data-act="editlayout" id="editbtn" aria-label="Αναδιάταξη καρτών" title="Αναδιάταξη καρτών">✥</button><button data-act="opencfg" aria-label="Ρυθμίσεις">⚙</button></div>
+<main id="app">
+  <div class="layout">
+    <div class="col" id="colL"></div>
+    <section class="tile clock mid" aria-label="Ρολόι">
+      <svg viewBox="0 0 300 300" role="img" aria-label="Αναλογικό ρολόι">
+        <g id="face"></g>
+        <g id="hands"><line id="hh" x1="150" y1="150" x2="150" y2="92" stroke="var(--text)" stroke-width="6" stroke-linecap="round"/>
+        <line id="mh" x1="150" y1="150" x2="150" y2="58" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>
+        <line id="sh" x1="150" y1="165" x2="150" y2="46" stroke="var(--g)" stroke-width="2" stroke-linecap="round" style="filter:drop-shadow(0 0 4px var(--g))"/>
+        <g id="hub"></g></g>
+      </svg>
+      <div class="dig" id="dig"></div>
+      <button class="linkbtn" id="dd" data-act="opencal" aria-label="Άνοιγμα ημερολογίου"></button>
+      <div class="gr" id="hi"></div>
+      <button class="linkbtn" data-act="opencd">⏳ Αντίστροφη μέτρηση</button>
+    </section>
+    <div class="col" id="colR"></div>
+    <div class="wide" id="wide"></div>
+  </div>
+</main>
+<div class="editbar" id="editbar"><span>Σύρε τις κάρτες όπου θέλεις. Το ρολόι μένει πάντα στη μέση.</span><button data-act="editreset">Επαναφορά</button><button class="pri" data-act="editdone">Τέλος</button></div>
+
+<div class="ov" id="ovlogin"><div class="box" style="margin-top:10vh;text-align:center;max-width:420px">
+  <h2 style="margin:0 0 6px">Hora</h2>
+  <div class="lab">Συνδέσου για να συγχρονίζονται τα δεδομένα σου ανάμεσα σε κινητό και υπολογιστή.</div>
+  <div class="add" style="justify-content:center;margin-top:16px"><button class="pri" data-act="login">Σύνδεση με Google</button></div>
+  <div class="add" style="justify-content:center"><button data-act="nologin">Συνέχεια χωρίς σύνδεση</button></div>
+  <div class="lab" id="loginmsg" style="margin-top:10px"></div>
+  <div class="lab" style="margin-top:8px"><a href="privacy.html" style="color:var(--g)">Πολιτική απορρήτου</a></div></div></div>
+<div class="mdl" id="ovedit"><div class="box"><h3>Επεξεργασία εργασίας</h3>
+  <div class="fcol"><input type="text" id="et" maxlength="100" placeholder="Κείμενο" aria-label="Κείμενο εργασίας">
+    <div class="add"><input type="time" id="etm" aria-label="Ώρα"><select id="ec" aria-label="Κατηγορία"></select></div>
+    <input type="date" id="ed" aria-label="Ημερομηνία"></div>
+  <div class="add" style="justify-content:flex-end"><button data-act="editcancel">Άκυρο</button><button class="pri" data-act="editsave">Αποθήκευση</button></div></div></div>
+
+<div class="ov" id="ovcal">
+  <div class="ovh"><h2 id="caltitle"></h2>
+    <div class="row"><button data-act="calnav" data-d="-1" aria-label="Προηγούμενο">←</button><button data-act="caltoday">Σήμερα</button><button data-act="calnav" data-d="1" aria-label="Επόμενο">→</button><button class="pri" data-close>Κλείσιμο</button></div></div>
+  <div class="seg" id="calseg"><button data-act="calview" data-v="day">Ημέρα</button><button data-act="calview" data-v="week">Εβδομάδα</button><button data-act="calview" data-v="month">Μήνας</button><button data-act="calview" data-v="year">Έτος</button></div>
+  <div class="legend" id="callg"></div>
+  <div class="body" id="calbody"></div>
+</div>
+
+<div class="ov" id="ovcd">
+  <div class="ovh"><h2>Αντίστροφη μέτρηση</h2><button class="pri" data-close>Κλείσιμο</button></div>
+  <div class="box"><h3>Νέα αντίστροφη μέτρηση</h3>
+    <div class="add"><input type="text" placeholder="π.χ. Εξετάσεις" maxlength="60" aria-label="Όνομα"><input type="date" aria-label="Ημερομηνία"><button class="pri" data-act="cdadd">+</button></div>
+    <div class="lab" style="margin-top:6px">Η κάρτα εμφανίζεται στην αρχική μόνο όσο υπάρχει τουλάχιστον μία ενεργή.</div></div>
+  <div class="box"><h3>Οι μετρήσεις σου</h3><div id="cdlist"></div></div>
+</div>
+
+<div class="ov" id="ovcfg">
+  <div class="ovh"><h2>Ρυθμίσεις</h2><button class="pri" data-close>Κλείσιμο</button></div>
+  <div class="seg" id="cfgseg" style="max-width:760px"><button data-act="cfgtab" data-t="goals">Στόχοι</button><button data-act="cfgtab" data-t="cards">Κάρτες</button><button data-act="cfgtab" data-t="look">Εμφάνιση</button><button data-act="cfgtab" data-t="data">Δεδομένα</button></div>
+
+  <div data-tab="goals">
+    <div class="box"><h3>Ημερήσιοι στόχοι</h3>
+      <div class="fr"><label for="gw">Νερό (ποτήρια)</label><input type="number" id="gw" min="1" max="30"></div>
+      <div class="fr"><label for="gs">Ύπνος (ώρες)</label><input type="number" id="gs" min="1" max="14" step="0.5"></div>
+      <div class="fr"><label for="gg">Γυμναστική (λεπτά)</label><input type="number" id="gg" min="5" max="300" step="5"></div>
+      <div class="fr"><label for="gd">Διάβασμα (λεπτά)</label><input type="number" id="gd" min="5" max="600" step="5"></div></div>
+    <div class="box"><h3>Χρονόμετρο διαβάσματος</h3>
+      <div class="fr"><label for="pf">Συγκέντρωση (λεπτά)</label><input type="number" id="pf" min="1" max="180"></div>
+      <div class="fr"><label for="pb">Διάλειμμα (λεπτά)</label><input type="number" id="pb" min="1" max="60"></div>
+      <div class="lab">Όταν τελειώνει μια συγκέντρωση, τα λεπτά προστίθενται αυτόματα στο διάβασμα της ημέρας.</div></div>
+    <div class="box"><h3>Επαναλαμβανόμενοι στόχοι</h3><div id="reclist"></div>
+      <div class="add" style="margin-top:8px"><input type="text" id="rt" placeholder="π.χ. Γυμναστήριο" maxlength="100" aria-label="Στόχος"><select id="rr" aria-label="Επανάληψη"><option value="w">Κάθε εβδομάδα</option><option value="d">Κάθε μέρα</option><option value="wd">Δευτέρα έως Παρασκευή</option><option value="m">Κάθε μήνα</option></select><select id="rd" aria-label="Ημέρα"></select><input type="number" id="rdm" min="1" max="31" value="1" style="width:70px;flex:0 0 70px;display:none" aria-label="Ημέρα του μήνα"><input type="time" id="rtm" aria-label="Ώρα"><select id="rc" aria-label="Κατηγορία"></select><button class="pri" data-act="recadd">+</button></div></div>
+    <div class="box"><h3>Κατηγορίες εργασιών</h3><div id="catlist"></div>
+      <div class="add" style="margin-top:8px"><input type="text" id="cn" placeholder="Νέα κατηγορία (π.χ. Οικογένεια)" maxlength="24" aria-label="Όνομα κατηγορίας"><input type="color" id="cc" value="#ff2bd6" aria-label="Χρώμα"><button class="pri" data-act="catadd">+</button></div></div>
+    <div class="box"><h3>Ετήσιες ημερομηνίες</h3><div class="lab" style="margin-bottom:6px">Γενέθλια, ονομαστικές εορτές, επέτειοι. Εμφανίζονται κάθε χρόνο στο ημερολόγιο.</div><div id="ydlist"></div>
+      <div class="add" style="margin-top:8px"><input type="text" id="yt" placeholder="π.χ. Γενέθλια Μαρίας" maxlength="60" aria-label="Όνομα"><input type="number" id="yday" min="1" max="31" placeholder="Ημ." style="width:70px;flex:0 0 70px" aria-label="Ημέρα"><select id="ymo" aria-label="Μήνας"></select><button class="pri" data-act="ydadd">+</button></div></div>
+  </div>
+
+  <div data-tab="cards">
+    <div class="box"><h3>Ορατότητα καρτών</h3><div class="lab" style="margin-bottom:6px">Εδώ διαλέγεις ποιες κάρτες φαίνονται. Για να αλλάξεις θέση, πάτα το ✥ πάνω δεξιά στην αρχική και σύρε τις κάρτες όπου θέλεις.</div><div id="cardlist"></div></div>
+    <div class="box"><h3>Νέα δική σου συνήθεια</h3>
+      <div class="add"><input type="text" id="hi_i" value="⭐" maxlength="2" style="width:56px;flex:0 0 56px;min-width:0" aria-label="Εικονίδιο"><input type="text" id="hn" placeholder="Όνομα (π.χ. Διαλογισμός)" maxlength="40" aria-label="Όνομα"><input type="text" id="hu" placeholder="Μονάδα (π.χ. λεπτά)" maxlength="16" style="flex:0 0 140px" aria-label="Μονάδα"></div>
+      <div class="fr"><label for="hg">Στόχος ανά ημέρα</label><input type="number" id="hg" min="1" value="10"></div>
+      <div class="fr"><label for="hs">Βήμα του κουμπιού +/−</label><input type="number" id="hs" min="0.5" step="0.5" value="5"></div>
+      <button class="pri" data-act="habadd">Προσθήκη κάρτας</button></div>
+  </div>
+
+  <div data-tab="look">
+    <div class="box"><h3>Θέμα χρώματος</h3><div class="pres" id="pres"></div></div>
+    <div class="box"><h3>Στυλ ρολογιού</h3><div class="chips" id="clkstyle"></div></div>
+    <div class="box"><h3>Μορφή ώρας</h3><div class="chips" id="fmtseg"><button data-act="clockfmt" data-v="24">24ωρη</button><button data-act="clockfmt" data-v="12">12ωρη</button></div></div>
+    <div class="box"><h3>Δικό σου χρώμα</h3><div class="cw"><div class="wheel" id="wheel" role="slider" aria-label="Τροχός χρωμάτων"><div class="wc"></div><div class="wm" id="wm"></div></div>
+      <div class="sl"><label>Κορεσμός <input type="range" id="sat" min="0" max="100"></label><label>Φωτεινότητα <input type="range" id="lig" min="25" max="90"></label><div class="lab" id="hexl"></div></div></div></div>
+  </div>
+
+  <div data-tab="data">
+    <div class="box"><h3>Λογαριασμός</h3><div id="acct"></div></div>
+    <div class="box"><h3>Συγχρονισμός</h3><div id="syncinfo"></div></div>
+    <div class="box"><h3>Εγκατάσταση στη συσκευή</h3><div class="row"><button class="pri" data-act="install" id="instbtn" style="display:none">Εγκατάσταση εφαρμογής</button></div>
+      <div class="lab" style="margin-top:6px">Android (Chrome): μενού ⋮ και «Εγκατάσταση εφαρμογής» ή «Προσθήκη στην αρχική οθόνη». iPhone (Safari): κουμπί Κοινοποίηση και «Προσθήκη στην οθόνη Αρχικής».</div>
+      <div class="lab" style="margin-top:6px"><a href="privacy.html" style="color:var(--g)">Πολιτική απορρήτου</a></div></div>
+    <div class="box"><h3>Αντίγραφο ασφαλείας</h3>
+      <div class="row"><button class="pri" data-act="bkdl" id="bkdl">Λήψη αρχείου</button><button data-act="bkcopy">Εμφάνιση ως κείμενο</button><label class="lab" style="display:flex;gap:6px;align-items:center">Επαναφορά από αρχείο <input type="file" id="bkfile" accept=".json,application/json"></label></div>
+      <textarea id="bk" style="margin-top:8px" placeholder="Εδώ εμφανίζεται το αντίγραφο ως κείμενο. Για επαναφορά, κόλλησε εδώ το κείμενο και πάτα «Επαναφορά»."></textarea>
+      <div class="row" style="margin-top:8px"><button data-act="bkrestore" id="bkrestore">Επαναφορά από το κείμενο</button></div>
+      <div class="lab" id="bkmsg" style="margin-top:6px">Η επαναφορά αντικαθιστά μόνο τις ημέρες που υπάρχουν στο αντίγραφο και τις ρυθμίσεις. Οι υπόλοιπες ημέρες μένουν όπως είναι.</div></div>
+  </div>
+</div>
+
+<script src="firebase-config.js"></script>
+<script src="fb.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const p=k.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tk=()=>key(new Date()),dow=d=>(d.getDay()+6)%7,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=v=>String(Math.round(v*10)/10).replace('.',',');
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const NAMES=['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο','Κυριακή'],ABBR=['Δε','Τρ','Τε','Πε','Πα','Σα','Κυ'],
+MONTHS=['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'],
+MOODS=[['😞','Χάλια'],['😕','Έτσι κι έτσι'],['😐','Μέτρια'],['🙂','Καλά'],['😄','Τέλεια']],GT=['Δύναμη','Τρέξιμο','Γιόγκα','Άλλο'],
+CAT_BASE=[['Δουλειά','var(--g)'],['Σπίτι','#29b6f6'],['Γυμναστική','#ff9f1c'],['Διάβασμα','#c77dff']],CATMAX=15,
+PRES=[['Razer','Πράσινο neon','#44d62c'],['Yamaha','Σκούρο μπλε','#1f5fff'],['Division','Πορτοκαλί','#ff6a13'],['Φούξια','Neon','#ff2bd6'],['Inarius','Φτερά λευκά','#f2eee3']];
+const BUILTIN={water:['Νερό',0],sleep:['Ύπνος',0],gym:['Γυμναστική',0],study:['Διάβασμα',0],mood:['Διάθεση σήμερα',0],cal:['Ημερολόγιο',0],cd:['Αντίστροφη μέτρηση',0],tasks:['Σημερινές εργασίες',1],note:['Σημείωση ημέρας',1]};
+const FIELD={water:'w',sleep:'s',gym:'g',study:'d'};
+
+/* ---------- δεδομένα ---------- */
+const newDay=()=>({t:[],w:0,s:0,g:0,d:0,gt:-1,m:-1,n:'',h:{},r:0,u:0});
+const EMPTY=Object.freeze(newDay());
+const defCfg=()=>({gw:8,gs:8,gg:45,gd:120,acc:'#44d62c',pf:25,pb:5,cs:'classic',rec:[],cats:[],yd:[],habits:[],order:[],hidden:[],cd:[],layout:null,h12:false,u:0});
+let days={},cfg=defCfg();
+const TIMEOK=s=>/^\d\d:\d\d$/.test(s||'')?s:'';
+const t12=(h,m)=>((h%12)||12)+(m==null?'':':'+pad(m))+' '+(h<12?'π.μ.':'μ.μ.');
+const tm=s=>{if(!s)return'';if(!cfg.h12)return s;return t12(+s.slice(0,2),+s.slice(3,5))};
+const hh=h=>cfg.h12?t12(h,0):pad(h)+':00';
+function normDay(o,u){const x=newDay();if(!o||typeof o!=='object')return x;
+  x.t=(Array.isArray(o.t)?o.t:[]).filter(t=>t&&typeof t==='object').map(t=>({id:String(t.id==null?uid():t.id),text:String(t.text==null?'':t.text).slice(0,200),time:TIMEOK(t.time),c:clamp(+t.c|0,0,CATMAX),done:!!t.done,rid:t.rid?String(t.rid):undefined}));
+  for(const f of['w','s','g','d'])x[f]=clamp(+o[f]||0,0,100000);
+  x.gt=Number.isInteger(o.gt)?o.gt:-1;x.m=Number.isInteger(o.m)?o.m:-1;x.n=String(o.n||'').slice(0,500);
+  if(o.h&&typeof o.h==='object')for(const k in o.h)if(/^[\w-]+$/.test(k)&&k!=='__proto__')x.h[k]=clamp(+o.h[k]||0,0,100000);
+  x.r=o.r?1:0;x.u=+u||+o.u||0;return x}
+function normCfg(o){const c=Object.assign(defCfg(),o&&typeof o==='object'?o:{});delete c.mat;
+  c.gw=clamp(+c.gw||8,1,30);c.gs=clamp(+c.gs||8,1,14);c.gg=clamp(+c.gg||45,5,300);c.gd=clamp(+c.gd||120,5,600);
+  c.acc=/^#[0-9a-f]{6}$/i.test(c.acc)?c.acc:'#44d62c';c.cs=['classic','modern','gear','rings'].includes(c.cs)?c.cs:'classic';c.pf=clamp(+c.pf||25,1,180);c.pb=clamp(+c.pb||5,1,60);
+  const L=a=>Array.isArray(a)?a:[];
+  c.rec=L(c.rec).filter(r=>r&&r.id).map(r=>({id:String(r.id),text:String(r.text||'').slice(0,200),time:TIMEOK(r.time),dow:clamp(+r.dow|0,0,6),c:clamp(+r.c|0,0,CATMAX),rep:['w','d','wd','m'].includes(r.rep)?r.rep:'w',dom:clamp(+r.dom||1,1,31)}));
+  c.cats=L(c.cats).slice(0,12).map(x=>x&&typeof x==='object'?{n:String(x.n||'Κατηγορία').slice(0,24),c:/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#888888',x:!!x.x}:{n:'Κατηγορία',c:'#888888',x:true});
+  c.yd=L(c.yd).filter(x=>x&&x.id).slice(0,300).map(x=>({id:String(x.id),text:String(x.text||'').slice(0,60),m:clamp((+x.m|0)||1,1,12),d:clamp((+x.d|0)||1,1,31)}));
+  c.habits=L(c.habits).filter(h=>h&&h.id).map(h=>({id:String(h.id).replace(/[^\w-]/g,'')||uid(),name:String(h.name||'').slice(0,40),unit:String(h.unit||'').slice(0,16),goal:Math.max(1,+h.goal||1),step:Math.max(.5,+h.step||1),icon:String(h.icon||'⭐').slice(0,4)}));
+  c.order=L(c.order).map(String);c.hidden=L(c.hidden).map(String);
+  c.cd=L(c.cd).filter(x=>x&&x.id).map(x=>({id:String(x.id),name:String(x.name||'').slice(0,60),date:/^\d{4}-\d\d-\d\d$/.test(x.date)?x.date:tk()}));
+  if(c.layout&&typeof c.layout==='object'){const l={};let okl=true;for(const z of['L','R','B']){if(Array.isArray(c.layout[z]))l[z]=c.layout[z].map(String);else okl=false}c.layout=okl?l:null}else c.layout=null;
+  c.h12=!!c.h12;
+  c.u=+c.u||0;return c}
+function fromOld(tasks,meta,oc){const dd={};tasks=tasks||{};meta=meta||{};
+  for(const k of Object.keys(tasks)){dd[k]=dd[k]||{};dd[k].t=tasks[k]}
+  for(const k of Object.keys(meta)){dd[k]=Object.assign(dd[k]||{},{w:meta[k].w,s:meta[k].s,g:meta[k].g,d:meta[k].d,gt:meta[k].gt,m:meta[k].m})}
+  if(oc&&oc.mat)for(const k of Object.keys(oc.mat)){dd[k]=dd[k]||{};dd[k].r=1}
+  const out={};for(const k of Object.keys(dd))if(/^\d{4}-\d\d-\d\d$/.test(k))out[k]=normDay(dd[k],1);
+  return{days:out,cfg:normCfg(oc)}}
+function loadLocal(){
+  let v2=null;try{v2=JSON.parse(localStorage.getItem('planner_v2')||'null')}catch(e){}
+  if(v2&&v2.days){for(const k of Object.keys(v2.days))if(/^\d{4}-\d\d-\d\d$/.test(k))days[k]=normDay(v2.days[k]);cfg=normCfg(v2.cfg);return}
+  const g=n=>{try{return JSON.parse(localStorage.getItem(n)||'null')}catch(e){return null}};
+  const o=fromOld(g('planner'),g('planner_meta'),g('planner_cfg'));days=o.days;cfg=o.cfg;persist()}
+function persist(){try{localStorage.setItem('planner_v2',JSON.stringify({days,cfg}))}catch(e){}}
+const dirty=new Set();
+const day=k=>days[k]||EMPTY;
+const mut=k=>days[k]||(days[k]=newDay());
+function commit(k){const x=days[k];x.u=Date.now();persist();dirty.add('d-'+k);scheduleFlush()}
+function commitCfg(){cfg.u=Date.now();persist();dirty.add('cfg');scheduleFlush()}
+const isEmpty=x=>!x.t.length&&!x.w&&!x.s&&!x.g&&!x.d&&x.m<0&&!x.n&&!Object.keys(x.h).some(k=>x.h[k]);
+const getV=(k,f)=>{const x=day(k);return f.startsWith('h:')?(x.h[f.slice(2)]||0):(x[f]||0)};
+function fconf(f){
+  if(f==='w')return{step:1,goal:cfg.gw,max:40,unit:'ποτήρια'};
+  if(f==='s')return{step:.5,goal:cfg.gs,max:16,unit:'ώρες'};
+  if(f==='g')return{step:15,goal:cfg.gg,max:600,unit:'λεπτά'};
+  if(f==='d')return{step:15,goal:cfg.gd,max:900,unit:'λεπτά'};
+  const h=cfg.habits.find(x=>'h:'+x.id===f);return h?{step:h.step,goal:h.goal,max:100000,unit:h.unit,name:h.name,icon:h.icon}:null}
+function setV(k,f,v){const x=mut(k);v=Math.round(v*100)/100;if(f.startsWith('h:'))x.h[f.slice(2)]=v;else x[f]=v;commit(k)}
+const byTime=(a,b)=>(a.time||'99').localeCompare(b.time||'99');
+const sortedT=k=>day(k).t.slice().sort(byTime);
+const catAll=()=>CAT_BASE.concat((cfg.cats||[]).map(x=>[x.n,x.c,!!x.x]));
+const catOf=i=>{const c=catAll()[i];return c&&!c[2]?c:CAT_BASE[0]};
+const col=t=>catOf(t.c||0)[1];
+const catOpts=s=>catAll().map((c,i)=>c[2]?'':'<option value="'+i+'"'+(i==s?' selected':'')+'>'+esc(c[0])+'</option>').join('');
+function streak(f){const cf=fconf(f);if(!cf)return 0;let n=0,d=new Date();if(!(getV(key(d),f)>=cf.goal))d=addDays(d,-1);while(n<800&&getV(key(d),f)>=cf.goal){n++;d=addDays(d,-1)}return n}
+const weekStart=o=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-dow(d)+(o||0)*7);return d};
+
+/* ---------- αργίες ---------- */
+function easter(y){const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,m=Math.floor((d+e+114)/31),dd=((d+e+114)%31)+1;return new Date(y,m-1,dd+13)}
+const holC={};
+function holidays(y){if(holC[y])return holC[y];const m={};
+  const A=(mo,d,n,p)=>{m[y+'-'+pad(mo)+'-'+pad(d)]={n,p}};
+  A(1,1,'Πρωτοχρονιά',1);A(1,6,'Θεοφάνεια',1);A(1,30,'Τρεις Ιεράρχες',0);A(3,25,'Εθνική Επέτειος',1);A(5,1,'Εργατική Πρωτομαγιά',1);
+  A(8,15,'Κοίμηση της Θεοτόκου',1);A(10,28,'Επέτειος του «Όχι»',1);A(11,17,'Πολυτεχνείο',0);A(12,24,'Παραμονή Χριστουγέννων',0);
+  A(12,25,'Χριστούγεννα',1);A(12,26,'Σύναξη της Θεοτόκου',1);A(12,31,'Παραμονή Πρωτοχρονιάς',0);
+  const may1=new Date(y,4,1),sun=1+((7-may1.getDay())%7);A(5,sun+7,'Γιορτή της Μητέρας',0);
+  const e=easter(y),E=(n,name,p)=>{const d=addDays(e,n);m[key(d)]={n:name,p}};
+  E(-52,'Τσικνοπέμπτη',0);E(-48,'Καθαρά Δευτέρα',1);E(-7,'Κυριακή των Βαΐων',0);E(-3,'Μεγάλη Πέμπτη',0);E(-2,'Μεγάλη Παρασκευή',1);E(-1,'Μεγάλο Σάββατο',0);
+  E(0,'Κυριακή του Πάσχα',1);E(1,'Δευτέρα του Πάσχα',1);E(50,'Αγίου Πνεύματος',1);
+  return holC[y]=m}
+const hol=k=>holidays(+k.slice(0,4))[k];
+function nextHoliday(){const t=new Date();t.setHours(0,0,0,0);for(let i=1;i<420;i++){const d=addDays(t,i),h=hol(key(d));if(h&&h.p)return{d,h,i}}return null}
+
+/* ---------- θέμα ---------- */
+const hexRgb=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+const rgbHsl=a=>{let r=a[0]/255,g=a[1]/255,b=a[2]/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s*100,l*100]};
+const hslHex=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return'#'+[f(0),f(8),f(4)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+let cu={h:110,s:100,l:50};
+function applyTheme(){const hex=cfg.acc,rgb=hexRgb(hex),r=rgb[0],g=rgb[1],b=rgb[2],hs=rgbHsl(rgb),h=hs[0],s=hs[1],t=Math.min(60,s)*.7,st=document.documentElement.style;
+  const H=(k,l)=>'hsl('+Math.round(h)+' '+Math.round(t*k)+'% '+l+'%)',A=a=>'rgba('+r+','+g+','+b+','+a+')',lin=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)},L=.2126*lin(r)+.7152*lin(g)+.0722*lin(b);
+  const v={'--g':hex,'--glow':A(.45),'--soft':A(.18),'--line':A(.22),'--chipbg':A(.14),'--card':H(.5,4.5),'--btn':H(.5,8),'--inset':H(.5,3),'--meterbg':H(.4,11),'--bar':H(.35,18),'--over':H(.8,9),'--bg0':H(.9,6),'--clk1':H(.9,7),'--on':(L+.05)/.05>1.05/(L+.05)?'#050505':'#ffffff'};
+  for(const k in v)st.setProperty(k,v[k]);buildClock()}
+function setAcc(hex,custom){cfg.acc=hex;if(!custom){const x=rgbHsl(hexRgb(hex));cu={h:x[0],s:x[1],l:x[2]}}applyTheme();commitCfg();renderLook()}
+function renderLook(){
+  $('pres').innerHTML=PRES.map(p=>'<button class="pre'+(cfg.acc.toLowerCase()===p[2]?' on':'')+'" data-act="preset" data-c="'+p[2]+'" aria-label="'+p[0]+'" style="background:'+p[2]+';box-shadow:0 0 10px '+p[2]+'"></button>').join('');
+  $('clkstyle').innerHTML=CSTY.map(c=>'<button data-act="clockstyle" data-v="'+c[0]+'" class="cst'+(cfg.cs===c[0]?' on':'')+'" aria-label="'+c[1]+'">'+miniClock(c[0])+'<small>'+c[1]+'</small></button>').join('');
+  document.querySelectorAll('#fmtseg button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='12')===cfg.h12));
+  const a=cu.h*Math.PI/180;$('wm').style.left=(75+61*Math.sin(a))+'px';$('wm').style.top=(75-61*Math.cos(a))+'px';
+  $('sat').value=Math.round(cu.s);$('lig').value=Math.round(cu.l);$('hexl').textContent='Τρέχον χρώμα: '+cfg.acc.toUpperCase()}
+
+/* ---------- συγχρονισμός ---------- */
+let cloud=null,syncState='local',gotFirst=false,flushing=false,ft=null,pendingRender=false;
+function pillText(){return({ok:['☁ ✓','Συγχρονισμένο σε όλες τις συσκευές','ok'],saving:['☁ …','Γίνεται αποθήκευση','' ],connecting:['☁ …','Σύνδεση με την κοινή αποθήκευση','' ],slow:['☁ ?','Η κοινή αποθήκευση αργεί να απαντήσει','err'],error:['⚠','Δεν αποθηκεύτηκε ακόμα στο σύννεφο, θα ξαναδοκιμάσει','err'],local:['⌂','Αποθήκευση μόνο σε αυτή τη συσκευή','']})[syncState]}
+function updPill(){const p=pillText(),b=$('pill');b.textContent=p[0];b.title=p[1];b.className='pill '+p[2];b.setAttribute('aria-label','Συγχρονισμός: '+p[1]);const s=$('syncinfo');if(s)s.innerHTML='<div class="'+(p[2]==='err'?'':'gr')+'">'+esc(p[0])+' '+esc(p[1])+'.</div><div class="lab" style="margin-top:6px">'+(cloud?'Τα δεδομένα σου αποθηκεύονται και στο σύννεφο, οπότε τα βλέπεις από κάθε συσκευή όπου ανοίγεις αυτή τη σελίδα με τον ίδιο λογαριασμό.':'Δεν έχεις συνδεθεί, οπότε τα δεδομένα μένουν μόνο σε αυτόν τον browser. Συνδέσου από το «Λογαριασμός» για να συγχρονίζονται.')+'</div>'}
+let unsub=null,authUser=null,fbReady=false,installEv=null;
+const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function showLogin(){$('ovlogin').classList.add('open')}
+function hideLogin(){$('ovlogin').classList.remove('open')}
+function updAcct(){const a=$('acct');if(!a)return;
+  if(!fbReady)a.innerHTML='<div class="lab">Ο συγχρονισμός δεν έχει ρυθμιστεί σε αυτή την έκδοση. Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή.</div>';
+  else if(authUser)a.innerHTML='<div class="gr">Συνδεδεμένος ως '+esc(authUser.email||'λογαριασμός Google')+'</div><div class="row" style="margin-top:8px"><button id="logoutbtn" data-act="logout">Αποσύνδεση</button></div><div class="lab" style="margin-top:6px">Η αποσύνδεση σβήνει το αντίγραφο από αυτή τη συσκευή. Τα δεδομένα σου μένουν αποθηκευμένα στον λογαριασμό και επιστρέφουν όταν ξανασυνδεθείς.</div>';
+  else a.innerHTML='<div class="lab">Δεν έχεις συνδεθεί. Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή.</div><div class="row" style="margin-top:8px"><button class="pri" data-act="login">Σύνδεση με Google</button></div>'}
+function stopCloud(){if(unsub){try{unsub()}catch(e){}}unsub=null;cloud=null;gotFirst=false;flushing=false;dirty.clear();syncState='local';updPill()}
+function startCloud(uid){
+  const prev=LS('planner_uid');
+  if(prev&&prev!==uid){['planner_v2','planner','planner_meta','planner_cfg','planner_timer'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});LSset('planner_uid',uid);location.reload();return}
+  LSset('planner_uid',uid);stopCloud();
+  cloud=FB.collection(uid);syncState='connecting';updPill();
+  const slow=setTimeout(()=>{if(!gotFirst){syncState='slow';updPill()}},10000);
+  unsub=cloud.onSnapshot(s=>{clearTimeout(slow);onRemote(s)},()=>{syncState='error';updPill()})}
+async function initCloud(){
+  try{
+    const c=self.FIREBASE_CONFIG;
+    fbReady=!!(self.FB&&c&&c.apiKey&&!/ΒΑΛΕ|YOUR/i.test(c.apiKey)&&FB.init(c));
+    updAcct();if(!fbReady){syncState='local';updPill();return}
+    FB.onUser(u=>{authUser=u;
+      if(u){hideLogin();LSset('planner_nologin','');startCloud(u.uid)}
+      else{stopCloud();if(!LS('planner_nologin'))showLogin()}
+      updAcct()})
+  }catch(e){cloud=null;fbReady=false;syncState='local';updPill();updAcct()}}
+async function doLogin(){const m=$('loginmsg');if(m)m.textContent='';try{await FB.signIn()}catch(e){const t='Η σύνδεση δεν ολοκληρώθηκε ('+(e&&e.code?e.code:'σφάλμα')+').';if(m)m.textContent=t;const b=$('bkmsg');if(b&&!authUser)b.textContent=t}}
+let outArmed=false;
+function doLogout(){const b=$('logoutbtn');if(!b)return;if(!outArmed){outArmed=true;b.textContent='Σίγουρα; Πάτα ξανά για αποσύνδεση';setTimeout(()=>{outArmed=false;if($('logoutbtn'))$('logoutbtn').textContent='Αποσύνδεση'},5000);return}
+  outArmed=false;const done=()=>{['planner_v2','planner','planner_meta','planner_cfg','planner_timer','planner_uid'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+  (async()=>{try{await FB.signOut()}catch(e){}done()})()}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;const b=$('instbtn');if(b)b.style.display=''});
+window.addEventListener('appinstalled',()=>{installEv=null;const b=$('instbtn');if(b)b.style.display='none'});
+function onRemote(snap){let changed=false;const seen=new Set();
+  snap.docs.forEach(ds=>{const id=ds.id,o=ds.data();if(!o)return;seen.add(id);
+    if(id==='cfg'){const u=+o.u||0;if(u>cfg.u&&o.c){cfg=normCfg(o.c);cfg.u=u;changed=true}else if(u<cfg.u)dirty.add('cfg')}
+    else if(/^d-\d{4}-\d\d-\d\d$/.test(id)){const k=id.slice(2),u=+o.u||0,loc=days[k];
+      if(!loc||u>loc.u){days[k]=normDay(o.v,u);changed=true}else if(u<loc.u)dirty.add(id)}});
+  if(!snap.metadata.fromCache){
+    if(!gotFirst){gotFirst=true;Object.keys(days).forEach(k=>{if(!seen.has('d-'+k)&&!isEmpty(days[k]))dirty.add('d-'+k)});
+      if(!seen.has('cfg'))dirty.add('cfg')}
+    syncState=dirty.size?'saving':'ok'}
+  persist();if(changed){applyTheme();structureChanged=true;refresh()}updPill();scheduleFlush()}
+function scheduleFlush(){if(!cloud)return;clearTimeout(ft);ft=setTimeout(flush,500)}
+async function flush(){if(flushing||!cloud||!gotFirst)return;flushing=true;
+  try{while(dirty.size){const id=dirty.values().next().value;dirty.delete(id);let body;
+      if(id==='cfg')body={c:cfg,u:cfg.u};else{const x=days[id.slice(2)];if(!x)continue;body={v:x,u:x.u}}
+      syncState='saving';updPill();
+      try{await cloud.doc(id).set(JSON.parse(JSON.stringify(body)))}catch(e){dirty.add(id);syncState='error';updPill();flushing=false;ft=setTimeout(flush,8000);return}}
+    syncState='ok'}finally{flushing=false}updPill()}
+
+/* ---------- κάρτες ---------- */
+let structureChanged=false;
+function orderedIds(){const all=Object.keys(BUILTIN).concat(cfg.habits.map(h=>'h:'+h.id));const o=cfg.order.filter(x=>all.includes(x));all.forEach(x=>{if(!o.includes(x))o.push(x)});return o}
+const isWide=id=>BUILTIN[id]&&BUILTIN[id][1]===1;
+function counterHTML(title,f,extra){const c=fconf(f),lab=f==='s'?['−','+']:['−'+fmt(c.step),'+'+fmt(c.step)];
+  return'<h2>'+esc(title)+'</h2><div class="big"><span data-r="n"></span> <small>'+esc(c.unit)+'</small></div>'+(extra||'')+'<div class="meter"><i data-r="f"></i></div><div class="row"><button data-act="adj" data-f="'+esc(f)+'" data-d="-1">'+lab[0]+'</button><button class="pri" data-act="adj" data-f="'+esc(f)+'" data-d="1">'+lab[1]+'</button><span class="lab" data-r="l"></span></div>'}
+function cardHTML(id){
+  if(id==='water')return'<h2>Νερό</h2><div class="big" data-r="n"></div><div class="glasses" data-r="gl"></div><div class="row"><button data-act="adj" data-f="w" data-d="-1">−</button><button class="pri" data-act="adj" data-f="w" data-d="1">+ ποτήρι</button><span class="lab" data-r="l"></span></div>';
+  if(id==='sleep')return counterHTML('Ύπνος','s');
+  if(id==='gym')return counterHTML('Γυμναστική','g','<div class="chips" data-r="gt">'+GT.map((x,i)=>'<button data-act="gt" data-i="'+i+'">'+x+'</button>').join('')+'</div>');
+  if(id==='study')return counterHTML('Διάβασμα','d')+'<div class="pomo"><div class="pr"><b data-r="pt"></b><span class="lab" data-r="pm"></span><span class="pb"><button class="pri" data-act="pgo" data-r="pgo"></button><button data-act="pend" data-r="pend"></button><button data-act="prst" aria-label="Επαναφορά χρονομέτρου" title="Επαναφορά">↺</button></span></div><div class="meter" style="height:3px"><i data-r="pbar"></i></div></div>';
+  if(id.startsWith('h:')){const h=cfg.habits.find(x=>'h:'+x.id===id);return h?counterHTML(h.icon+' '+h.name,id):''}
+  if(id==='mood')return'<h2>Διάθεση σήμερα</h2><div class="moods">'+MOODS.map((x,i)=>'<button data-act="mood" data-i="'+i+'" aria-label="'+x[1]+'">'+x[0]+'</button>').join('')+'</div><div class="lab" data-r="l"></div>';
+  if(id==='cal')return'<h2>Ημερολόγιο</h2><div class="big" data-r="n"></div><div class="lab gr" data-r="h"></div><div class="lab" data-r="x"></div><div class="lab" data-r="y"></div><div class="lab" data-r="w"></div><div class="lab" style="margin-top:auto">Πάτα για άνοιγμα ›</div>';
+  if(id==='cd')return'<h2>Αντίστροφη μέτρηση</h2><div data-r="list"></div><div class="row" style="margin-top:auto"><button data-act="opencd">Διαχείριση</button></div>';
+  if(id==='tasks')return'<h2>Σημερινές εργασίες</h2><div class="meter"><i data-r="f"></i></div><div class="lab" data-r="l"></div><ul data-r="list"></ul><button class="carry" data-act="carry" data-r="carry" style="display:none"></button><div class="add" data-k=""><input type="text" placeholder="Νέα εργασία" maxlength="100" aria-label="Νέα εργασία"><input type="time" aria-label="Ώρα"><select aria-label="Κατηγορία">'+catOpts(0)+'</select><button class="pri" data-act="addtask">+</button></div>';
+  if(id==='note')return'<h2>Σημείωση ημέρας</h2><textarea data-r="ta" maxlength="500" placeholder="Πώς πήγε η μέρα σου; Μία-δύο γραμμές." aria-label="Σημείωση ημέρας"></textarea>';
+  return''}
+function makeTile(id){const t=document.createElement('section');t.className='tile';t.dataset.card=id;t.innerHTML=cardHTML(id);if(id==='note')t.querySelector('textarea').addEventListener('input',noteInput);return t}
+const cdLeft=c=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((parse(c.date)-t)/864e5)};
+const activeCd=()=>cfg.cd.filter(c=>cdLeft(c)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+const cdText=n=>n>0?n+(n===1?' ημέρα':' ημέρες'):n===0?'Σήμερα!':'πέρασε';
+let cdOn=false;
+const visibleIds=()=>orderedIds().filter(x=>!cfg.hidden.includes(x)&&(x!=='cd'||cdOn)&&(!x.startsWith('h:')||cfg.habits.some(h=>'h:'+h.id===x)));
+function getLayout(){const vis=visibleIds();
+  if(!cfg.layout){const small=vis.filter(x=>!isWide(x)),n=Math.ceil(small.length/2);return{L:small.slice(0,n),R:small.slice(n),B:vis.filter(isWide)}}
+  const lay={L:[],R:[],B:[]},placed=new Set();
+  for(const z of['L','R','B'])cfg.layout[z].forEach(id=>{if(vis.includes(id)&&!placed.has(id)){lay[z].push(id);placed.add(id)}});
+  vis.forEach(id=>{if(!placed.has(id)){const z=isWide(id)?'B':(lay.L.length<=lay.R.length?'L':'R');lay[z].push(id);placed.add(id)}});
+  return lay}
+function buildLayout(){
+  cdOn=activeCd().length>0;
+  const lay=getLayout();let n=0;
+  ['colL','colR','wide'].forEach(i=>{$(i).innerHTML=''});
+  [['L','colL'],['R','colR'],['B','wide']].forEach(z=>lay[z[0]].forEach(id=>{const t=makeTile(id);t.style.setProperty('--o',++n);$(z[1]).appendChild(t)}))}
+const R=(el,n)=>el.querySelector('[data-r="'+n+'"]');
+function updCard(el){const id=el.dataset.card,k=tk(),x=day(k);
+  if(id==='water'){const cf=fconf('w');R(el,'n').innerHTML=x.w+' <small>/ '+cf.goal+' ποτήρια</small>';
+    R(el,'gl').innerHTML=Array.from({length:Math.max(cf.goal,x.w)},(_,i)=>'<button class="glass'+(i<x.w?' on':'')+'" data-act="setw" data-n="'+(i+1)+'" aria-label="Ποτήρι '+(i+1)+'"></button>').join('');
+    R(el,'l').textContent=(x.w*0.25).toFixed(2).replace('.',',')+' L'+(x.w>=cf.goal?' ✔':'')+(streak('w')?' 🔥 '+streak('w'):'')}
+  else if(FIELD[id]||id.startsWith('h:')){const f=FIELD[id]||id,cf=fconf(f);if(!cf)return;const v=getV(k,f);
+    R(el,'n').textContent=fmt(v);R(el,'f').style.width=Math.min(100,v/cf.goal*100)+'%';
+    let l=v>=cf.goal?'Στόχος ✔':'Στόχος '+fmt(cf.goal);
+    if(f==='s')l=v===0?'Δεν έχει καταχωριστεί':v>=7?'Καλός ύπνος':v>=5?'Λίγο λιγότερος':'Πολύ λίγος';
+    if(f==='g'){let c=0;const ws=weekStart(0);for(let i=0;i<7;i++){if(getV(key(addDays(ws,i)),'g')>0)c++}l=c+' προπονήσεις αυτή την εβδομάδα';
+      el.querySelectorAll('[data-act="gt"]').forEach(b=>b.classList.toggle('on',+b.dataset.i===x.gt))}
+    const s=streak(f);R(el,'l').textContent=l+(s&&f!=='s'?' 🔥 '+s:'')}
+  else if(id==='mood'){el.querySelectorAll('[data-act="mood"]').forEach(b=>b.classList.toggle('on',+b.dataset.i===x.m));R(el,'l').textContent=x.m>=0?MOODS[x.m][1]:'Πώς νιώθεις;'}
+  else if(id==='cal'){el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label','Άνοιγμα ημερολογίου');const t=new Date(),h=hol(k);R(el,'n').textContent=NAMES[dow(t)]+' '+t.getDate()+'/'+(t.getMonth()+1);
+    R(el,'h').textContent=(h?'🎉 '+h.n:'')+ydOn(k).map(x=>' 🎈 '+x.text).join('');{const ny=nextYd();R(el,'y').textContent=ny&&ny.i>0?'🎈 '+ny.a.map(x=>x.text).join(', ')+' · σε '+ny.i+(ny.i===1?' ημέρα':' ημέρες'):''}const nx=nextHoliday();R(el,'x').textContent=nx?'Επόμενη αργία: '+nx.h.n+' · σε '+nx.i+(nx.i===1?' ημέρα':' ημέρες')+' ('+ABBR[dow(nx.d)]+' '+nx.d.getDate()+'/'+(nx.d.getMonth()+1)+')':'';
+    let c=0;const ws=weekStart(0);for(let i=0;i<7;i++)c+=day(key(addDays(ws,i))).t.length;R(el,'w').textContent=c+(c===1?' εργασία':' εργασίες')+' αυτή την εβδομάδα'}
+  else if(id==='cd'){R(el,'list').innerHTML=activeCd().map(c=>'<div class="cdi"><span>'+esc(c.name)+'</span><b>'+cdText(cdLeft(c))+'</b></div>').join('')}
+  else if(id==='tasks'){const t=sortedT(k),d=t.filter(y=>y.done).length;R(el,'f').style.width=t.length?d/t.length*100+'%':'0';
+    R(el,'l').textContent=t.length?d+' από '+t.length+' ολοκληρώθηκαν':'Καμία εργασία για σήμερα';
+    R(el,'list').innerHTML=t.map(y=>'<li class="'+(y.done?'done':'')+'" style="border-left:3px solid '+col(y)+';padding-left:6px"><input type="checkbox" id="c-'+esc(y.id)+'" data-tid="'+esc(y.id)+'" data-k="'+k+'"'+(y.done?' checked':'')+'><label for="c-'+esc(y.id)+'">'+(y.time?'<span class="t">'+tm(y.time)+'</span>':'')+esc(y.text)+'</label><button class="x" data-act="edittask" data-k="'+k+'" data-id="'+esc(y.id)+'" aria-label="Επεξεργασία">✎</button><button class="x" data-act="deltask" data-k="'+k+'" data-id="'+esc(y.id)+'" aria-label="Διαγραφή">✕</button></li>').join('');
+    const cb=R(el,'carry'),n=undone(k).length;cb.style.display=n?'':'none';cb.textContent='↪ Μεταφορά '+n+(n===1?' ανεκτέλεστης':' ανεκτέλεστων')+' από χθες'}
+  else if(id==='note'){const ta=R(el,'ta');if(document.activeElement!==ta&&ta.value!==x.n)ta.value=x.n}}
+let lastK=tk();
+function renderCd(){const L=cfg.cd.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  $('cdlist').innerHTML=L.length?L.map(c=>{const n=cdLeft(c),d=parse(c.date);return'<div class="ci"><span class="nm">'+esc(c.name)+' <span class="lab">'+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+'</span></span><b class="'+(n>=0?'gr':'lab')+'">'+cdText(n)+'</b><button data-act="cddel" data-id="'+esc(c.id)+'" aria-label="Διαγραφή">✕</button></div>'}).join(''):'<div class="lab">Καμία ακόμα. Πρόσθεσε εξετάσεις, διακοπές ή μια προθεσμία.</div>'}
+/* ---------- χρονόμετρο διαβάσματος ---------- */
+const TKEY='planner_timer';let ac=null,tnote='',tnoteT=0;
+let tmr=(()=>{try{const o=JSON.parse(localStorage.getItem(TKEY));if(o&&(o.m==='f'||o.m==='b'))return{m:o.m,end:+o.end||0,left:+o.left||0}}catch(e){}return{m:'f',end:0,left:0}})();
+const pLen=m=>(m==='f'?cfg.pf:cfg.pb)*60000;
+const tSave=()=>{try{localStorage.setItem(TKEY,JSON.stringify(tmr))}catch(e){}};
+const tLeft=()=>tmr.end?Math.max(0,tmr.end-Date.now()):(tmr.left||pLen(tmr.m));
+const tElapsed=()=>tmr.m==='f'&&(tmr.end||tmr.left)?Math.max(0,pLen('f')-tLeft()):0;
+function beep(){try{const A=self.AudioContext||self.webkitAudioContext;if(A){ac=ac||new A();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
+function credit(min){if(min>=1){const k=tk();setV(k,'d',getV(k,'d')+min)}}
+function tNext(){tmr.m=tmr.m==='f'?'b':'f';tmr.end=0;tmr.left=0;tSave()}
+function timerAct(a){
+  if(a==='pgo'){try{const A=self.AudioContext||self.webkitAudioContext;if(A){ac=ac||new A();if(ac.resume)ac.resume()}}catch(e){}
+    if(tmr.end){tmr.left=tLeft();tmr.end=0}else{tmr.end=Date.now()+tLeft();tmr.left=0}tnote=''}
+  else if(a==='pend'){if(tmr.m==='f'){const m=Math.floor(tElapsed()/60000);credit(m);tnote=m>=1?'+'+m+' λεπτά στο διάβασμα':''}tmr.m='f';tmr.end=0;tmr.left=0}
+  else if(a==='prst'){tmr.m='f';tmr.end=0;tmr.left=0;tnote=''}
+  tSave();if(tnote)tnoteT=Date.now()+8000;renderAll()}
+function updTimer(){
+  if(tmr.end&&Date.now()>=tmr.end){const f=tmr.m==='f',late=Date.now()-tmr.end>6*3600000;if(f&&!late)credit(cfg.pf);if(!late)beep();tnote=late?'':f?'✔ Ολοκληρώθηκε · +'+cfg.pf+' λεπτά. Ώρα για διάλειμμα':'✔ Τέλος διαλείμματος';tnoteT=Date.now()+15000;tNext();renderAll();return}
+  if(tnote&&Date.now()>tnoteT)tnote='';
+  const el=document.querySelector('[data-card=study]');if(!el)return;const pt=R(el,'pt');if(!pt)return;
+  const l=tLeft(),run=!!tmr.end,sec=Math.ceil(l/1000);
+  pt.textContent=pad(Math.floor(sec/60))+':'+pad(sec%60);
+  R(el,'pm').textContent=tnote||((tmr.m==='f'?'Συγκέντρωση':'Διάλειμμα')+(!run&&tmr.left?' · σε παύση':''));
+  R(el,'pbar').style.width=clamp((1-l/pLen(tmr.m))*100,0,100)+'%';
+  {const g=R(el,'pgo'),t=run?'Παύση':tmr.left?'Συνέχεια':'Έναρξη';g.textContent=run?'⏸':'▶';g.setAttribute('aria-label',t);g.title=t}
+  const pe=R(el,'pend'),m=Math.floor(tElapsed()/60000);
+  if(tmr.m==='f'){pe.style.display=m>=1?'':'none';pe.textContent='✓ +'+m;pe.setAttribute('aria-label','Τέλος και προσθήκη '+m+' λεπτών');pe.title='Τέλος και προσθήκη '+m+' λεπτών'}else{pe.style.display='';pe.textContent='⏭';pe.setAttribute('aria-label','Παράλειψη διαλείμματος');pe.title='Παράλειψη διαλείμματος'}}
+function renderAll(){const k=tk();ensureRec(k);if(k!==lastK){lastK=k;cal.date=new Date()}
+  if((activeCd().length>0)!==cdOn)buildLayout();
+  document.querySelectorAll('[data-card]').forEach(updCard);if(cal.open)renderCal();renderCd();updPill();updTimer()}
+function isTyping(){const a=document.activeElement;return a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&/text|number|date|time/.test(a.type)))}
+function refresh(){if(isTyping()||(drag&&drag.moved)){pendingRender=true;return}pendingRender=false;if(structureChanged){structureChanged=false;buildLayout()}renderAll()}
+document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{if(!isTyping())refresh()},60)});
+
+/* ---------- εργασίες ---------- */
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+function ruleHits(r,k){const d=parse(k),w=dow(d),rp=r.rep||'w';return rp==='d'||(rp==='wd'&&w<5)||(rp==='w'&&r.dow===w)||(rp==='m'&&d.getDate()===Math.min(r.dom||1,dim(d.getFullYear(),d.getMonth())))}
+function ruleText(r){const rp=r.rep||'w';return rp==='d'?'κάθε μέρα':rp==='wd'?'Δευτέρα έως Παρασκευή':rp==='m'?'κάθε μήνα, στις '+r.dom:'κάθε '+NAMES[r.dow]}
+function ydOn(k){const p=k.split('-').map(Number),y=p[0],m=p[1],d=p[2],leap=dim(y,1)===29;return cfg.yd.filter(x=>x.m===m&&(x.d===d||(x.m===2&&x.d===29&&!leap&&d===28)))}
+function nextYd(){const t=new Date();t.setHours(0,0,0,0);for(let i=0;i<=366;i++){const d=addDays(t,i),a=ydOn(key(d));if(a.length)return{d,a,i}}return null}
+function ensureRec(k){if(k<tk())return;const ex=days[k];if(ex&&ex.r)return;const rs=cfg.rec.filter(r=>ruleHits(r,k));if(!rs.length)return;
+  const y=mut(k);y.r=1;rs.forEach(r=>{const id='r-'+r.id+'-'+k;if(!y.t.some(t=>t.id===id))y.t.push({id,text:r.text,time:r.time,c:r.c,done:false,rid:r.id})});commit(k)}
+function addTask(k,text,time,c){text=text.trim();if(!text)return false;mut(k).t.push({id:uid(),text:text.slice(0,200),time:TIMEOK(time),c:clamp(+c|0,0,CATMAX),done:false});commit(k);return true}
+const prevK=k=>key(addDays(parse(k),-1));
+const undone=k=>day(prevK(k)).t.filter(t=>!t.done);
+function carryOver(k){const p=prevK(k),src=days[p];if(!src)return 0;const mv=src.t.filter(t=>!t.done);if(!mv.length)return 0;
+  src.t=src.t.filter(t=>t.done);mut(k).t.push(...mv);commit(p);commit(k);return mv.length}
+let ed=null;
+function openEdit(k,id){const t=days[k]&&days[k].t.find(y=>y.id===id);if(!t)return;ed={k,id};$('et').value=t.text;$('etm').value=t.time||'';$('ec').innerHTML=catOpts(t.c||0);$('ed').value=k;$('ovedit').classList.add('open');setTimeout(()=>{try{$('et').focus()}catch(e){}},30)}
+function closeEdit(){ed=null;$('ovedit').classList.remove('open');if(pendingRender)setTimeout(()=>{if(!isTyping())refresh()},60)}
+function saveEdit(){if(!ed)return;const t=days[ed.k]&&days[ed.k].t.find(y=>y.id===ed.id),text=$('et').value.trim();if(!t){closeEdit();return}if(!text)return;
+  t.text=text.slice(0,200);t.time=TIMEOK($('etm').value);t.c=clamp(+$('ec').value|0,0,CATMAX);const nk=/^\d{4}-\d\d-\d\d$/.test($('ed').value)?$('ed').value:ed.k,ok=ed.k;
+  if(nk!==ok){days[ok].t=days[ok].t.filter(y=>y!==t);mut(nk).t.push(t);commit(ok);commit(nk)}else commit(ok);closeEdit();renderAll()}
+function delTask(k,id){const x=days[k];if(!x)return;x.t=x.t.filter(t=>t.id!==id);commit(k)}
+function moveTask(k0,id,k1,h){const a=days[k0],t=a&&a.t.find(y=>y.id===id);if(!t)return;
+  a.t=a.t.filter(y=>y!==t);if(h!==undefined)t.time=h===''?'':pad(+h)+':'+(t.time?t.time.slice(3,5):'00');
+  mut(k1).t.push(t);commit(k0);if(k1!==k0)commit(k1);renderAll()}
+
+/* ---------- ημερολόγιο ---------- */
+let cal={open:false,view:'week',date:new Date()};
+cal.date.setHours(0,0,0,0);
+function chipHTML(x,k){return'<div class="chip'+(x.done?' done':'')+'" draggable="true" data-k="'+k+'" data-id="'+esc(x.id)+'" style="border-color:'+col(x)+'"><input type="checkbox" data-tid="'+esc(x.id)+'" data-k="'+k+'"'+(x.done?' checked':'')+' aria-label="Ολοκληρώθηκε"><span data-act="edittask" data-k="'+k+'" data-id="'+esc(x.id)+'">'+(x.time?'<b class="t">'+tm(x.time)+'</b> ':'')+esc(x.text)+'</span><button class="x" data-act="deltask" data-k="'+k+'" data-id="'+esc(x.id)+'" aria-label="Διαγραφή">✕</button></div>'}
+function dayBlock(k,wrap){const d=parse(k),isT=k===tk(),nh=new Date().getHours(),t=day(k).t,ho=hol(k);
+  let cells='<div class="cell" data-k="'+k+'" data-h=""><div class="h">Χωρίς ώρα</div>'+t.filter(x=>!x.time).map(x=>chipHTML(x,k)).join('')+'</div>';
+  for(let h=0;h<24;h++)cells+='<div class="cell'+(isT&&h===nh?' now':'')+'" data-k="'+k+'" data-h="'+h+'"><div class="h">'+hh(h)+'</div>'+t.filter(x=>x.time&&+x.time.slice(0,2)===h).sort(byTime).map(x=>chipHTML(x,k)).join('')+'</div>';
+  return'<div class="day'+(isT?' today':'')+'"><div class="dhd"><b>'+NAMES[dow(d)]+'<span>'+d.getDate()+'/'+(d.getMonth()+1)+'</span>'+(ho?'<span class="hb'+(ho.p?'':' obs')+'">'+esc(ho.n)+'</span>':'')+ydOn(k).map(x=>'<span class="hb bd">🎈 '+esc(x.text)+'</span>').join('')+'</b><div class="add" data-k="'+k+'"><input type="text" placeholder="Νέος στόχος" maxlength="100" aria-label="Νέος στόχος"><input type="time" aria-label="Ώρα"><select aria-label="Κατηγορία">'+catOpts(0)+'</select><button class="pri" data-act="addtask" data-k="'+k+'">+</button></div></div><div class="strip'+(wrap?' wrap':'')+'">'+cells+'</div></div>'}
+function monthHTML(y,m){const first=new Date(y,m,1),weeks=Math.ceil((dow(first)+new Date(y,m+1,0).getDate())/7),start=addDays(first,-dow(first)),tdk=tk();
+  let h='<div class="mg">'+ABBR.map(a=>'<div class="mh">'+a+'</div>').join('');
+  for(let i=0;i<weeks*7;i++){const d=addDays(start,i),k=key(d),ho=hol(k),t=sortedT(k);
+    h+='<div class="mc'+(d.getMonth()!==m?' out':'')+(k===tdk?' today':'')+(ho?(ho.p?' pub':' obs'):'')+'" data-act="goday" data-k="'+k+'"><div class="mn">'+d.getDate()+'</div>'+(ho?'<div class="hn" title="'+esc(ho.n)+'">'+esc(ho.n)+'</div>':'')+ydOn(k).map(x=>'<div class="hn" title="'+esc(x.text)+'">🎈 '+esc(x.text)+'</div>').join('')+
+      t.slice(0,3).map(x=>'<div class="mchip'+(x.done?' done':'')+'" data-act="edittask" draggable="true" data-k="'+k+'" data-id="'+esc(x.id)+'" style="border-left-color:'+col(x)+'" title="'+esc(x.text)+'">'+(x.time?tm(x.time)+' ':'')+esc(x.text)+'</div>').join('')+(t.length>3?'<div class="more">+'+(t.length-3)+' ακόμα</div>':'')+'</div>'}
+  return h+'</div>'}
+function yearHTML(y){const tdk=tk();let h='<div class="yr">';
+  for(let m=0;m<12;m++){const first=new Date(y,m,1),n=new Date(y,m+1,0).getDate();
+    h+='<div class="ym"><h4 data-act="gomonth" data-k="'+y+'-'+pad(m+1)+'-01">'+MONTHS[m]+'</h4><div class="yg">'+ABBR.map(a=>'<i class="yh">'+a[0]+'</i>').join('')+'<i></i>'.repeat(dow(first));
+    for(let d=1;d<=n;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),ho=hol(k);
+      h+='<button class="yd'+(k===tdk?' today':'')+(ho?(ho.p?' pub':' obs'):'')+(day(k).t.length?' has':'')+(ydOn(k).length?' bdy':'')+'" data-act="goday" data-k="'+k+'"'+(ho||ydOn(k).length?' title="'+esc([ho&&ho.n].concat(ydOn(k).map(x=>'🎈 '+x.text)).filter(Boolean).join(' · '))+'"':'')+'>'+d+'</button>'}
+    h+='</div></div>'}
+  h+='</div><div class="box" style="max-width:none;margin-top:14px"><h3>Αργίες και σημαντικές ημέρες '+y+'</h3>';
+  const H=holidays(y);Object.keys(H).sort().forEach(k=>{const d=parse(k),ho=H[k];h+='<div class="hl"><span class="hd">'+ABBR[dow(d)]+' '+d.getDate()+'/'+(d.getMonth()+1)+'</span><span'+(ho.p?' class="gr"':'')+'>'+esc(ho.n)+'</span>'+(ho.p?'':'<span class="lab">· όχι επίσημη αργία</span>')+'</div>'});
+  return h+'</div>'}
+function renderCal(){if(!cal.open)return;const b=$('calbody'),sl=Array.from(b.querySelectorAll('.strip')).map(s=>s.scrollLeft),d=cal.date,v=cal.view;let h='',title='';
+  document.querySelectorAll('#calseg button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+  if(v==='day'){const k=key(d);ensureRec(k);title=NAMES[dow(d)]+' '+d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear();h=dayBlock(k,true)}
+  else if(v==='week'){const s=addDays(d,-dow(d)),e=addDays(s,6);title=s.getDate()+'/'+(s.getMonth()+1)+' – '+e.getDate()+'/'+(e.getMonth()+1)+'/'+e.getFullYear();h='<div class="wk">';for(let i=0;i<7;i++){const k=key(addDays(s,i));ensureRec(k);h+=dayBlock(k,false)}h+='</div>'}
+  else if(v==='month'){title=MONTHS[d.getMonth()]+' '+d.getFullYear();const f=new Date(d.getFullYear(),d.getMonth(),1);for(let i=0;i<new Date(d.getFullYear(),d.getMonth()+1,0).getDate();i++)ensureRec(key(addDays(f,i)));h=monthHTML(d.getFullYear(),d.getMonth())}
+  else{title=String(d.getFullYear());h=yearHTML(d.getFullYear())}
+  h+=statsHTML(v,d);$('caltitle').textContent=title;
+  $('callg').innerHTML=catAll().filter(c=>!c[2]).map(c=>'<span style="color:'+c[1]+'">● '+esc(c[0])+'</span>').join('')+'<span class="gr">● Αργία</span><span>● Σημαντική ημέρα (δεν είναι αργία)</span>';
+  b.innerHTML=h;b.querySelectorAll('.strip').forEach((s,i)=>{const isDay=v==='day';if(isDay)return;const k=s.closest('.day').querySelector('.add').dataset.k;s.scrollLeft=sl[i]!==undefined?sl[i]:(k===tk()?Math.max(0,new Date().getHours()-1):7)*116})}
+function calNav(n){const d=cal.date,v=cal.view;
+  if(v==='day')cal.date=addDays(d,n);else if(v==='week')cal.date=addDays(d,7*n);
+  else{const mo=v==='month'?n:12*n,t=new Date(d.getFullYear(),d.getMonth()+mo,1);t.setDate(Math.min(d.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));cal.date=t}
+  renderCal()}
+
+/* ---------- στατιστικά ---------- */
+function periodBuckets(v,d){
+  if(v==='day')return[{l:'',ks:[key(d)]}];
+  if(v==='week'){const s=addDays(d,-dow(d));return Array.from({length:7},(_,i)=>({l:ABBR[i],ks:[key(addDays(s,i))]}))}
+  if(v==='month'){const y=d.getFullYear(),m=d.getMonth();return Array.from({length:dim(y,m)},(_,i)=>({l:String(i+1),ks:[key(new Date(y,m,i+1))]}))}
+  const y=d.getFullYear();return Array.from({length:12},(_,m)=>({l:MONTHS[m].slice(0,3),ks:Array.from({length:dim(y,m)},(_,j)=>key(new Date(y,m,j+1)))}))}
+function statsHTML(v,d){const B=periodBuckets(v,d),ks=B.reduce((p,b)=>p.concat(b.ks),[]);
+  const val=(b,f)=>{const a=b.ks.map(k=>getV(k,f)).filter(x=>x>0);return a.length?a.reduce((p,q)=>p+q,0)/a.length:0};
+  const defs=[['Νερό (ποτήρια)','w'],['Ύπνος (ώρες)','s'],['Γυμναστική (λεπτά)','g'],['Διάβασμα (λεπτά)','d']].concat(cfg.habits.map(h=>[h.icon+' '+h.name+(h.unit?' ('+h.unit+')':''),'h:'+h.id]));
+  const per=v==='day'?'της ημέρας':v==='week'?'της εβδομάδας':v==='month'?'του μήνα':'του έτους';
+  let h='<div class="box" style="max-width:none;margin-top:14px"><h3>Στατιστικά '+per+'</h3><div class="st">';
+  h+=defs.map(a=>{const f=a[1],cf=fconf(f);
+    if(v==='day'){const x=getV(ks[0],f);return'<div class="sc"><b>'+esc(a[0])+'</b> <span class="lab">'+fmt(x)+' από '+fmt(cf.goal)+'</span><div class="meter"><i style="width:'+clamp(x/cf.goal*100,0,100)+'%"></i></div></div>'}
+    const vs=B.map(b=>val(b,f)),mx=Math.max(cf.goal,...vs),all=ks.map(k=>getV(k,f)).filter(x=>x>0),av=all.length?all.reduce((p,q)=>p+q,0)/all.length:0;
+    return'<div class="sc"><b>'+esc(a[0])+'</b> <span class="lab">μέσος όρος '+fmt(av)+' · στόχος '+fmt(cf.goal)+' · '+all.length+(all.length===1?' ημέρα':' ημέρες')+' με καταγραφή</span><div class="bars">'+vs.map((x,i)=>'<div class="bc">'+(x&&B.length<=12?fmt(x):'')+'<i class="'+(x>=cf.goal?'ok':'')+'" style="height:'+(x/mx*80)+'%"></i>'+(v==='month'&&i!==0&&(i+1)%5!==0?'&nbsp;':esc(B[i].l))+'</div>').join('')+'</div></div>'}).join('');
+  const T=ks.reduce((p,k)=>p.concat(day(k).t),[]),dn=T.filter(t=>t.done).length;
+  h+='<div class="sc"><b>Εργασίες</b> <span class="lab">'+(T.length?dn+' από '+T.length+' ολοκληρώθηκαν':'Καμία εργασία')+'</span><div class="meter"><i style="width:'+(T.length?dn/T.length*100:0)+'%"></i></div></div></div>';
+  const mo=b=>{const a=b.ks.map(k=>day(k).m).filter(x=>x>=0);return a.length?Math.round(a.reduce((p,q)=>p+q,0)/a.length):-1};
+  h+='<h3 style="margin-top:14px">Διάθεση και σημειώσεις</h3>';
+  if(v==='day'){const m=mo(B[0]);h+='<div class="lab">'+(m>=0?MOODS[m][0]+' '+MOODS[m][1]:'Δεν έχει καταγραφεί διάθεση')+'</div>'}
+  else h+='<div class="mgrid">'+B.map(b=>{const m=mo(b);return'<span>'+(m>=0?MOODS[m][0]:'·')+'<small>'+esc(b.l)+'</small></span>'}).join('')+'</div>';
+  const nk=ks.filter(k=>day(k).n).sort().reverse();
+  h+='<div style="margin-top:10px">'+(nk.slice(0,10).map(k=>{const dd=parse(k),x=day(k);return'<div class="note"><small>'+dd.getDate()+'/'+(dd.getMonth()+1)+(x.m>=0?' '+MOODS[x.m][0]:'')+'</small><span>'+esc(x.n)+'</span></div>'}).join('')||'<div class="lab">Δεν υπάρχουν σημειώσεις σε αυτό το διάστημα.</div>')+'</div>';
+  if(v!=='day'){const al=Object.values(days).filter(x=>x.m>=0&&x.s>0),A=al.filter(x=>x.s>=7),Bb=al.filter(x=>x.s<7),av=l=>(l.reduce((p,x)=>p+x.m,0)/l.length+1).toFixed(1).replace('.',',');
+    h+='<div class="lab" style="margin-top:10px">'+(A.length>=2&&Bb.length>=2?'Μέση διάθεση (1 έως 5) τις μέρες με 7+ ώρες ύπνου: '+av(A)+', με λιγότερο ύπνο: '+av(Bb)+'.':'Όσο καταχωρίζεις ύπνο και διάθεση, εδώ θα φανεί αν σχετίζονται.')+'</div>'}
+  return h+'</div>'}
+
+/* ---------- ρυθμίσεις ---------- */
+function updRecUi(){const v=$('rr').value;$('rd').style.display=v==='w'?'':'none';$('rdm').style.display=v==='m'?'':'none'}
+function renderCfg(){
+  $('gw').value=cfg.gw;$('gs').value=cfg.gs;$('gg').value=cfg.gg;$('gd').value=cfg.gd;$('pf').value=cfg.pf;$('pb').value=cfg.pb;
+  $('rd').innerHTML=NAMES.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');$('rc').innerHTML=catOpts(0);$('ymo').innerHTML=MONTHS.map((n,i)=>'<option value="'+(i+1)+'">'+n+'</option>').join('');updRecUi();
+  $('catlist').innerHTML=catAll().map((c,i)=>c[2]?'':'<div class="ci"><span class="nm"><span class="sw" style="background:'+c[1]+'"></span>'+esc(c[0])+(i<4?' <span class="lab">(βασική)</span>':'')+'</span>'+(i>=4?'<button data-act="catdel" data-i="'+i+'" aria-label="Διαγραφή">✕</button>':'')+'</div>').join('');
+  $('ydlist').innerHTML=cfg.yd.length?cfg.yd.slice().sort((a,b)=>a.m-b.m||a.d-b.d).map(x=>'<div class="ci"><span class="nm">🎈 '+esc(x.text)+' · '+x.d+' '+MONTHS[x.m-1]+'</span><button data-act="yddel" data-id="'+esc(x.id)+'" aria-label="Διαγραφή">✕</button></div>').join(''):'<div class="lab">Καμία ακόμα</div>';
+  $('reclist').innerHTML=cfg.rec.length?cfg.rec.map(r=>'<div class="ci"><span class="nm"><b style="color:'+catOf(r.c)[1]+'">'+esc(r.text)+'</b> · '+ruleText(r)+' · '+(r.time?tm(r.time):'χωρίς ώρα')+'</span><button data-act="recdel" data-id="'+esc(r.id)+'" aria-label="Διαγραφή">✕</button></div>').join(''):'<div class="lab">Κανένας ακόμα</div>';
+  const ids=orderedIds();$('cardlist').innerHTML=ids.map(id=>{const h=id.startsWith('h:')?cfg.habits.find(x=>'h:'+x.id===id):null,name=h?h.icon+' '+h.name:BUILTIN[id][0]+(id==='cd'?' (εμφανίζεται μόνο όταν υπάρχει ενεργή)':'');
+    return'<div class="ci"><input type="checkbox" id="vis-'+esc(id)+'" data-vis="'+esc(id)+'"'+(cfg.hidden.includes(id)?'':' checked')+'><label class="nm" for="vis-'+esc(id)+'">'+esc(name)+(isWide(id)?' <span class="lab">(πλατιά)</span>':'')+'</label>'+(h?'<button data-act="habdel" data-id="'+esc(h.id)+'" aria-label="Διαγραφή">✕</button>':'')+'</div>'}).join('');
+  renderLook();updPill()}
+function backupObj(){return{v:2,days:days,cfg:cfg}}
+function restoreFrom(txt){let o;try{o=JSON.parse(txt)}catch(e){return'Το κείμενο δεν είναι έγκυρο αντίγραφο.'}
+  let nd,nc;if(o&&o.days&&typeof o.days==='object'){nd={};for(const k of Object.keys(o.days))if(/^\d{4}-\d\d-\d\d$/.test(k))nd[k]=normDay(o.days[k]);nc=normCfg(o.cfg)}
+  else if(o&&(o.tasks||o.meta)){const f=fromOld(o.tasks,o.meta,o.cfg);nd=f.days;nc=f.cfg}else return'Το κείμενο δεν είναι έγκυρο αντίγραφο.';
+  const now=Date.now();for(const k of Object.keys(nd)){nd[k].u=now;days[k]=nd[k];dirty.add('d-'+k)}
+  cfg=nc;cfg.u=now;dirty.add('cfg');persist();applyTheme();structureChanged=true;scheduleFlush();refresh();renderCfg();return'Η επαναφορά έγινε ('+Object.keys(nd).length+' ημέρες).'}
+
+/* ---------- ενέργειες ---------- */
+const OVS=['ovcal','ovcd','ovcfg'];
+function openOv(id){$(id).classList.add('open');window.scrollTo(0,0)}
+function closeAll(){OVS.forEach(i=>$(i).classList.remove('open'));cal.open=false}
+function cfgTab(t){document.querySelectorAll('#cfgseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('#ovcfg [data-tab]').forEach(x=>{x.style.display=x.dataset.tab===t?'':'none'});if(t==='look')renderLook();if(t==='data')updPill()}
+let lastAdd=null,armed=false;
+function after(){refresh();if(lastAdd){const i=document.querySelector('#calbody .add[data-k="'+lastAdd+'"] input[type=text]');if(i)i.focus();lastAdd=null}}
+function act(a,b){
+  const D=b.dataset,K=tk();
+  if(a==='adj'){const f=D.f,cf=fconf(f);if(!cf)return;setV(K,f,clamp(getV(K,f)+(+D.d)*cf.step,0,cf.max));renderAll()}
+  else if(a==='setw'){const n=+D.n;setV(K,'w',day(K).w===n?n-1:n);renderAll()}
+  else if(a==='gt'){const x=mut(K);x.gt=x.gt===+D.i?-1:+D.i;commit(K);renderAll()}
+  else if(a==='mood'){mut(K).m=+D.i;commit(K);renderAll()}
+  else if(a==='addtask'){const p=b.closest('.add'),i=p.querySelectorAll('input'),k=D.k||p.dataset.k||K;
+    if(addTask(k,i[0].value,i[1].value,p.querySelector('select').value)){i[0].value='';i[1].value='';lastAdd=cal.open?k:null;after()}}
+  else if(a==='deltask'){delTask(D.k,D.id);renderAll()}
+  else if(a==='edittask'){if(b.classList.contains('mchip')&&self.matchMedia&&self.matchMedia('(max-width:560px)').matches){cal.date=parse(D.k);cal.view='day';renderCal();return}openEdit(D.k,D.id)}
+  else if(a==='editsave')saveEdit();
+  else if(a==='editcancel')closeEdit();
+  else if(a==='carry'){carryOver(K);renderAll()}
+  else if(a==='cdadd'){const i=b.closest('.add').querySelectorAll('input'),n=i[0].value.trim();if(!n||!i[1].value)return;cfg.cd.push({id:uid(),name:n.slice(0,60),date:i[1].value});commitCfg();i[0].value='';i[1].value='';renderAll()}
+  else if(a==='cddel'){cfg.cd=cfg.cd.filter(c=>c.id!==D.id);commitCfg();renderAll()}
+  else if(a==='opencal'){cal.open=true;cal.date=new Date();cal.date.setHours(0,0,0,0);openOv('ovcal');renderCal()}
+  else if(a==='opencd'){openOv('ovcd');renderCd()}
+  else if(a==='opencfg'){openOv('ovcfg');renderCfg();cfgTab('goals')}
+  else if(a==='opendata'){openOv('ovcfg');renderCfg();cfgTab('data')}
+  else if(a==='calview'){cal.view=D.v;renderCal()}
+  else if(a==='calnav')calNav(+D.d);
+  else if(a==='caltoday'){cal.date=new Date();cal.date.setHours(0,0,0,0);renderCal()}
+  else if(a==='goday'){cal.date=parse(D.k);cal.view='day';renderCal()}
+  else if(a==='gomonth'){cal.date=parse(D.k);cal.view='month';renderCal()}
+  else if(a==='cfgtab')cfgTab(D.t);
+  else if(a==='recadd'){const t=$('rt').value.trim();if(!t)return;const r={id:uid(),text:t.slice(0,100),time:TIMEOK($('rtm').value),dow:+$('rd').value,c:+$('rc').value,rep:$('rr').value,dom:clamp(+$('rdm').value||1,1,31)};cfg.rec.push(r);
+    Object.keys(days).forEach(k=>{if(k>=K&&days[k].r&&ruleHits(r,k)){const id='r-'+r.id+'-'+k;if(!days[k].t.some(x=>x.id===id)){days[k].t.push({id,text:r.text,time:r.time,c:r.c,done:false,rid:r.id});commit(k)}}});
+    $('rt').value='';$('rtm').value='';commitCfg();renderCfg();renderAll()}
+  else if(a==='catadd'){const n=$('cn').value.trim();if(!n||cfg.cats.length>=12)return;cfg.cats.push({n:n.slice(0,24),c:/^#[0-9a-f]{6}$/i.test($('cc').value)?$('cc').value:'#888888',x:false});$('cn').value='';commitCfg();buildLayout();renderAll();renderCfg()}
+  else if(a==='catdel'){const x=cfg.cats[+D.i-4];if(!x)return;x.x=true;commitCfg();buildLayout();renderAll();renderCfg()}
+  else if(a==='ydadd'){const t=$('yt').value.trim(),dd=clamp(+$('yday').value|0,1,31),m=+$('ymo').value;if(!t||!$('yday').value)return;if(dd>dim(2024,m-1))return;cfg.yd.push({id:uid(),text:t.slice(0,60),m,d:dd});$('yt').value='';$('yday').value='';commitCfg();renderAll();renderCfg()}
+  else if(a==='yddel'){cfg.yd=cfg.yd.filter(x=>x.id!==D.id);commitCfg();renderAll();renderCfg()}
+  else if(a==='recdel'){cfg.rec=cfg.rec.filter(r=>r.id!==D.id);Object.keys(days).forEach(k=>{if(k>=K){const n=days[k].t.length;days[k].t=days[k].t.filter(x=>!(x.rid===D.id&&!x.done));if(days[k].t.length!==n)commit(k)}});commitCfg();renderCfg();renderAll()}
+  else if(a==='pgo'||a==='pend'||a==='prst')timerAct(a);
+  else if(a==='login')doLogin();
+  else if(a==='nologin'){LSset('planner_nologin','1');hideLogin()}
+  else if(a==='logout')doLogout();
+  else if(a==='install'){if(installEv){installEv.prompt();installEv=null;$('instbtn').style.display='none'}}
+  else if(a==='editlayout')setEditing(!editing);
+  else if(a==='editdone')setEditing(false);
+  else if(a==='editreset'){cfg.layout=null;commitCfg();buildLayout();renderAll()}
+  else if(a==='habadd'){const n=$('hn').value.trim();if(!n)return;cfg.habits.push({id:uid(),name:n.slice(0,40),unit:$('hu').value.trim().slice(0,16),goal:Math.max(1,+$('hg').value||1),step:Math.max(.5,+$('hs').value||1),icon:($('hi_i').value||'⭐').slice(0,4)});
+    $('hn').value='';$('hu').value='';commitCfg();buildLayout();renderAll();renderCfg()}
+  else if(a==='habdel'){cfg.habits=cfg.habits.filter(h=>h.id!==D.id);cfg.order=cfg.order.filter(x=>x!=='h:'+D.id);cfg.hidden=cfg.hidden.filter(x=>x!=='h:'+D.id);if(cfg.layout)for(const z of['L','R','B'])cfg.layout[z]=cfg.layout[z].filter(x=>x!=='h:'+D.id);commitCfg();buildLayout();renderAll();renderCfg()}
+  else if(a==='preset')setAcc(D.c);
+  else if(a==='clockstyle'){cfg.cs=D.v;commitCfg();buildClock();renderLook();tick()}
+  else if(a==='clockfmt'){cfg.h12=D.v==='12';commitCfg();renderLook();renderAll();tick()}
+  else if(a==='bkcopy'){const s=JSON.stringify(backupObj());$('bk').value=s;$('bk').select();let ok=false;try{if(navigator.clipboard)navigator.clipboard.writeText(s).catch(()=>{});ok=!!navigator.clipboard}catch(e){}$('bkmsg').textContent=ok?'Το αντίγραφο εμφανίστηκε και αντιγράφηκε. Φύλαξέ το κάπου.':'Επίλεξε όλο το κείμενο, αντίγραψέ το και φύλαξέ το κάπου.'}
+  else if(a==='bkdl')saveFile();
+  else if(a==='bkrestore'){const bt=$('bkrestore');if(!armed){armed=true;bt.textContent='Σίγουρα; Πάτα ξανά για επαναφορά';setTimeout(()=>{armed=false;bt.textContent='Επαναφορά από το κείμενο'},5000);return}
+    armed=false;bt.textContent='Επαναφορά από το κείμενο';$('bkmsg').textContent=restoreFrom($('bk').value)}}
+async function saveFile(){try{const b=new Blob([JSON.stringify(backupObj())],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='planner-backup-'+tk()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);$('bkmsg').textContent='Το αρχείο αποθηκεύτηκε στις λήψεις σου.'}catch(e){$('bkmsg').textContent='Η λήψη αρχείου δεν είναι διαθέσιμη. Χρησιμοποίησε το «Εμφάνιση ως κείμενο».'}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeAll();refresh();return}const b=e.target.closest('[data-act]');if(b){act(b.dataset.act,b);return}
+  const c=e.target.closest('.tile[data-card="cal"]');if(c&&!editing&&!e.target.closest('input,select,textarea,a'))act('opencal',c)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.tile[data-card="cal"]')&&!editing){e.preventDefault();act('opencal',e.target)}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='rr'){updRecUi();return}
+  if(t.dataset&&t.dataset.tid){const x=days[t.dataset.k]&&days[t.dataset.k].t.find(y=>y.id===t.dataset.tid);if(x){x.done=t.checked;commit(t.dataset.k);renderAll()}}
+  else if(t.dataset&&t.dataset.vis){cfg.hidden=cfg.hidden.filter(x=>x!==t.dataset.vis);if(!t.checked)cfg.hidden.push(t.dataset.vis);commitCfg();buildLayout();renderAll()}
+  else if(t.id==='bkfile'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{$('bk').value=String(fr.result);$('bkmsg').textContent=restoreFrom(String(fr.result))};fr.readAsText(t.files[0]);t.value=''}
+  else if(['gw','gs','gg','gd','pf','pb'].includes(t.id)){const lim={gw:[1,30],gs:[1,14],gg:[5,300],gd:[5,600],pf:[1,180],pb:[1,60]}[t.id];cfg[t.id]=clamp(+t.value||cfg[t.id],lim[0],lim[1]);t.value=cfg[t.id];commitCfg();renderAll()}});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(ed){closeEdit();return}if(editing)setEditing(false);closeAll();refresh()}
+  else if(e.key==='Enter'&&e.target.id==='et'){saveEdit()}
+  else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type==='text'){const p=e.target.closest('.add'),b=p&&p.querySelector('button[data-act]');if(b)b.click()}});
+let nt=null;function noteInput(e){const K=tk();clearTimeout(nt);const v=e.target.value;nt=setTimeout(()=>{if(day(K).n!==v){mut(K).n=v.slice(0,500);commit(K)}},500)}
+/* χρώμα: τροχός */
+(()=>{const wh=$('wheel');let dr=false;const pick=e=>{const r=wh.getBoundingClientRect();cu.h=(Math.atan2(e.clientX-r.left-r.width/2,-(e.clientY-r.top-r.height/2))*180/Math.PI+360)%360;if(cu.s<5)cu.s=100;setAcc(hslHex(cu.h,cu.s,cu.l),true)};
+  wh.onpointerdown=e=>{dr=true;wh.setPointerCapture(e.pointerId);pick(e)};wh.onpointermove=e=>{if(dr)pick(e)};wh.onpointerup=wh.onpointercancel=()=>{dr=false};
+  $('sat').oninput=()=>{cu.s=+$('sat').value;setAcc(hslHex(cu.h,cu.s,cu.l),true)};$('lig').oninput=()=>{cu.l=+$('lig').value;setAcc(hslHex(cu.h,cu.s,cu.l),true)}})();
+/* σύρσιμο */
+(()=>{const cb=$('calbody');const clr=()=>cb.querySelectorAll('.over,.dragging').forEach(x=>x.classList.remove('over','dragging'));
+  cb.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.chip,.mchip');if(!c)return;e.dataTransfer.setData('text/plain',c.dataset.k+'|'+c.dataset.id);e.dataTransfer.effectAllowed='move';c.classList.add('dragging')});
+  cb.addEventListener('dragend',clr);
+  cb.addEventListener('dragover',e=>{const c=e.target.closest('.cell,.mc');if(!c)return;e.preventDefault();cb.querySelectorAll('.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+  cb.addEventListener('drop',e=>{e.preventDefault();const c=e.target.closest('.cell,.mc');if(!c)return;const p=(e.dataTransfer.getData('text/plain')||'').split('|');clr();if(p.length!==2)return;moveTask(p[0],p[1],c.dataset.k,c.classList.contains('mc')?undefined:c.dataset.h)});
+  let tm,ch,gh,sx,sy,on=false,tc=null;
+  const stop=()=>{clearTimeout(tm);if(gh)gh.remove();gh=null;if(ch){ch.classList.remove('dragging');ch.setAttribute('draggable','true')}clr();on=false;ch=null;tc=null};
+  cb.addEventListener('touchstart',e=>{const c=e.target.closest('.chip');if(!c||e.target.closest('input,button')||e.touches.length>1)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;ch=c;c.setAttribute('draggable','false');
+    tm=setTimeout(()=>{on=true;c.classList.add('dragging');gh=c.cloneNode(true);gh.style.cssText='position:fixed;pointer-events:none;z-index:50;width:120px;left:'+(sx-60)+'px;top:'+(sy-20)+'px;opacity:.9';document.body.appendChild(gh);if(navigator.vibrate)navigator.vibrate(20)},320)},{passive:true});
+  cb.addEventListener('touchmove',e=>{const t=e.touches[0];if(!on){if(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10){clearTimeout(tm);if(ch)ch.setAttribute('draggable','true');ch=null}return}
+    e.preventDefault();gh.style.left=t.clientX-60+'px';gh.style.top=t.clientY-20+'px';const el=document.elementFromPoint(t.clientX,t.clientY),c=el&&el.closest('.cell');cb.querySelectorAll('.over').forEach(x=>x!==c&&x.classList.remove('over'));tc=c;
+    if(c){c.classList.add('over');const s=c.parentElement,r=s.getBoundingClientRect();if(t.clientX<r.left+40)s.scrollLeft-=14;else if(t.clientX>r.right-40)s.scrollLeft+=14}},{passive:false});
+  cb.addEventListener('touchend',()=>{const c=ch,t=tc,w=on;const a=c&&c.dataset.k,i=c&&c.dataset.id;stop();if(w&&t&&a)moveTask(a,i,t.dataset.k,t.dataset.h)});
+  cb.addEventListener('touchcancel',stop)})();
+/* αναδιάταξη καρτών */
+let drag=null,editing=false,scrollT=null;
+const mob=()=>!!(self.matchMedia&&self.matchMedia('(max-width:860px) and (orientation:portrait),(max-width:600px)').matches);
+function setEditing(on){editing=on;document.body.classList.toggle('editing',on);if(!on&&drag)endDrag(false)}
+function zoneIds(){const g=z=>Array.from($(z).children).filter(t=>t.dataset.card).map(t=>t.dataset.card);return{L:g('colL'),R:g('colR'),B:g('wide')}}
+function storeLayout(lay){const vis=visibleIds(),old=cfg.layout||{L:[],R:[],B:[]},used=lay.L.concat(lay.R,lay.B),out={};
+  for(const z of['L','R','B'])out[z]=lay[z].concat(old[z].filter(id=>!vis.includes(id)&&!used.includes(id)));
+  cfg.layout=out;commitCfg()}
+function linear(){return Array.from(document.querySelectorAll('.layout [data-card]')).sort((a,b)=>(+a.style.getPropertyValue('--o'))-(+b.style.getPropertyValue('--o')))}
+function zoneAt(x,y){let best=null,bd=Infinity;for(const id of['colL','colR','wide']){const el=$(id),r=el.getBoundingClientRect(),dx=x<r.left?r.left-x:x>r.right?x-r.right:0,dy=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=el}}return best}
+function startDrag(){drag.moved=true;drag.el.classList.add('dragging');
+  const r=drag.el.getBoundingClientRect(),g=drag.el.cloneNode(true);g.removeAttribute('data-card');g.classList.add('ghost');g.classList.remove('dragging');g.style.width=r.width+'px';document.body.appendChild(g);drag.ghost=g;
+  if(drag.mob){const z=zoneIds();drag.counts={L:z.L.length,R:z.R.length,B:z.B.length}}
+  clearInterval(scrollT);scrollT=setInterval(()=>{if(!drag||!drag.moved)return;const h=self.innerHeight||800;if(drag.py<70)self.scrollBy(0,-14);else if(drag.py>h-70)self.scrollBy(0,14);else return;place()},30)}
+function place(){if(!drag||!drag.moved)return;const x=drag.px,y=drag.py,el=drag.el;
+  drag.ghost.style.left=(x-drag.dx)+'px';drag.ghost.style.top=(y-drag.dy)+'px';
+  if(drag.mob){const hit=document.elementFromPoint&&document.elementFromPoint(x,y),tg=hit&&hit.closest&&hit.closest('.layout [data-card]');if(!tg||tg===el)return;
+    const lin=linear().filter(t=>t!==el),i=lin.indexOf(tg),r=tg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,after=y>cy||(Math.abs(y-cy)<r.height/4&&x>cx);
+    lin.splice(after?i+1:i,0,el);lin.forEach((t,j)=>t.style.setProperty('--o',j+1))}
+  else{const zone=zoneAt(x,y),kids=Array.from(zone.children).filter(t=>t.dataset.card&&t!==el);let ref=null;
+    for(const t of kids){const r=t.getBoundingClientRect();if(r.top+r.height/2>y){ref=t;break}}
+    if(el.parentNode!==zone||el.nextSibling!==ref)zone.insertBefore(el,ref)}}
+function endDrag(commit){clearInterval(scrollT);const d=drag;drag=null;if(!d)return;if(d.ghost)d.ghost.remove();d.el.classList.remove('dragging');
+  if(!d.moved)return;
+  if(commit){let lay;if(d.mob){const ids=linear().map(t=>t.dataset.card),c=d.counts;lay={L:ids.slice(0,c.L),R:ids.slice(c.L,c.L+c.R),B:ids.slice(c.L+c.R)}}else lay=zoneIds();storeLayout(lay)}
+  buildLayout();renderAll()}
+document.addEventListener('pointerdown',e=>{if(!editing||drag)return;const t=e.target.closest&&e.target.closest('.tile[data-card]');if(!t)return;e.preventDefault();
+  const r=t.getBoundingClientRect();drag={el:t,dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY,px:e.clientX,py:e.clientY,moved:false,ghost:null,mob:mob(),counts:null};
+  try{t.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(!drag)return;drag.px=e.clientX;drag.py=e.clientY;if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;startDrag()}e.preventDefault();place()});
+document.addEventListener('pointerup',()=>endDrag(true));
+document.addEventListener('pointercancel',()=>endDrag(false));
+/* ρολόι */
+
+/* ---------- στυλ ρολογιού ---------- */
+const CSTY=[['classic','Κλασικό'],['modern','Μοντέρνο'],['gear','Γρανάζια'],['rings','Δακτύλιοι']];
+const GEARS=[{id:'gB',N:20,cx:150,cy:150,phi:null},{id:'gS1',N:10,d:90,phi:45},{id:'gS2',N:8,d:84,phi:225},{id:'gS3',N:10,d:90,phi:315}],GM=6;
+function gearPath(N,m,cx,cy){const rp=m*N/2,ro=rp+m*.9,ri=rp-m*1.1,pa=2*Math.PI/N;let d='';
+  for(let i=0;i<N;i++){const a=i*pa,P=(r,k)=>[cx+r*Math.cos(a+k*pa),cy+r*Math.sin(a+k*pa)],pts=[P(ri,-.32),P(ro,-.17),P(ro,.17),P(ri,.32),P(ri,.5)];
+    d+=pts.map((q,j)=>(i===0&&j===0?'M':'L')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ')}
+  return d+'Z'}
+const RINGS=[['rS',130,1],['rM',112,.75],['rH',94,.5]];
+let builtCs=null,gearBase=0;
+function buildClock(){const cs=cfg.cs||'classic';if(cs===builtCs)return;builtCs=cs;
+  const f=$('face'),hh=$('hh'),mh=$('mh'),sh=$('sh'),hub=$('hub'),set=(e,o)=>{for(const k in o)e.setAttribute(k,o[k])};
+  const pt=(r,i,n)=>{const a=i*2*Math.PI/n;return[150+r*Math.sin(a),150-r*Math.cos(a)]};
+  let h='';$('hands').style.display='';
+  if(cs==='classic'){
+    h='<circle cx="150" cy="150" r="144" fill="var(--inset)" stroke="var(--g)" stroke-width="2.5"/><circle cx="150" cy="150" r="136" fill="none" stroke="var(--line)" stroke-width="1"/>';
+    for(let i=0;i<60;i++){const big=i%5===0,a=pt(big?124:130,i,60),b=pt(136,i,60);h+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(big?'var(--g)':'var(--bar)')+'" stroke-width="'+(big?2.5:1)+'"/>'}
+    h+='<g fill="var(--text)" font-size="17" text-anchor="middle" font-family="system-ui,sans-serif">';for(let n=1;n<=12;n++){const q=pt(102,n,12);h+='<text x="'+q[0]+'" y="'+(q[1]+6)+'">'+n+'</text>'}h+='</g>';
+    set(hh,{y2:92,'stroke-width':6});set(mh,{y2:58,'stroke-width':4});set(sh,{y1:165,y2:46,'stroke-width':2});
+    hub.innerHTML='<circle cx="150" cy="150" r="6" fill="var(--g)"/><circle cx="150" cy="150" r="2.5" fill="#000"/>'}
+  else if(cs==='modern'){
+    h='<circle cx="150" cy="150" r="144" fill="var(--inset)" stroke="var(--line)" stroke-width="1.5"/><circle cx="150" cy="150" r="138" fill="none" stroke="var(--g)" stroke-width="1" opacity=".55"/>';
+    for(let i=0;i<12;i++){if(i%3===0){const a=pt(114,i,12),b=pt(132,i,12);h+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="var(--g)" stroke-width="5" stroke-linecap="round" style="filter:drop-shadow(0 0 4px var(--g))"/>'}else{const a=pt(124,i,12);h+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="2.8" fill="var(--text)" opacity=".7"/>'}}
+    set(hh,{y2:86,'stroke-width':4.5});set(mh,{y2:40,'stroke-width':3});set(sh,{y1:160,y2:34,'stroke-width':1.5});
+    hub.innerHTML='<circle cx="150" cy="150" r="7" fill="var(--inset)" stroke="var(--g)" stroke-width="2.5"/>'}
+  else if(cs==='gear'){
+    h='<circle cx="150" cy="150" r="144" fill="var(--inset)" stroke="var(--g)" stroke-width="2.5"/><circle cx="150" cy="150" r="136" fill="none" stroke="var(--line)" stroke-width="1"/>';
+    for(let i=0;i<60;i++){const big=i%5===0,a=pt(big?122:130,i,60),b=pt(136,i,60);h+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(big?'var(--g)':'var(--bar)')+'" stroke-width="'+(big?2.5:1)+'"/>'}
+    GEARS.forEach(g=>{const cx=g.phi==null?150:150+g.d*Math.cos(g.phi*Math.PI/180),cy=g.phi==null?150:150+g.d*Math.sin(g.phi*Math.PI/180),rp=GM*g.N/2,ri=rp-GM*1.1;g.x=cx;g.y=cy;
+      h+='<g id="'+g.id+'" style="transform-origin:'+cx.toFixed(1)+'px '+cy.toFixed(1)+'px;transition:transform 1s linear"><path d="'+gearPath(g.N,GM,cx,cy)+'" fill="var(--card)" stroke="var(--g)" stroke-width="1.6" stroke-linejoin="round" opacity=".85"/><circle cx="'+cx+'" cy="'+cy+'" r="'+(ri*.62).toFixed(1)+'" fill="none" stroke="var(--g)" stroke-width="1" opacity=".5"/>';
+      const holes=g.N>=20?5:3,hr=ri*.78;for(let k=0;k<holes;k++){const a=k*2*Math.PI/holes;h+='<circle cx="'+(cx+hr*0.5*Math.cos(a)).toFixed(1)+'" cy="'+(cy+hr*0.5*Math.sin(a)).toFixed(1)+'" r="'+(ri*.14).toFixed(1)+'" fill="var(--inset)" stroke="var(--g)" stroke-width="1" opacity=".6"/>'}
+      h+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(g.N>=20?6:3.5)+'" fill="var(--g)" opacity=".8"/></g>'});
+    set(hh,{y2:84,'stroke-width':6});set(mh,{y2:44,'stroke-width':4});set(sh,{y1:165,y2:30,'stroke-width':2});
+    hub.innerHTML='<circle cx="150" cy="150" r="7" fill="var(--g)"/><circle cx="150" cy="150" r="2.5" fill="#000"/>'}
+  else{
+    h='<circle cx="150" cy="150" r="144" fill="var(--inset)" stroke="var(--line)" stroke-width="1.5"/>';
+    RINGS.forEach(r=>{const C=2*Math.PI*r[1];h+='<circle cx="150" cy="150" r="'+r[1]+'" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="'+r[0]+'" cx="150" cy="150" r="'+r[1]+'" fill="none" stroke="var(--g)" stroke-width="9" stroke-linecap="round" opacity="'+r[2]+'" stroke-dasharray="'+C.toFixed(2)+'" stroke-dashoffset="'+C.toFixed(2)+'" transform="rotate(-90 150 150)" style="transition:stroke-dashoffset 1s linear;filter:drop-shadow(0 0 5px var(--g))"/>'});
+    h+='<text id="ckw" x="150" y="138" text-anchor="middle" font-size="15" fill="var(--muted)" font-family="system-ui,sans-serif"></text><text id="ckd" x="150" y="178" text-anchor="middle" font-size="44" font-weight="600" fill="var(--text)" font-family="system-ui,sans-serif"></text>';
+    $('hands').style.display='none';hub.innerHTML=''}
+  f.innerHTML=h}
+const rprev={};
+function setRing(id,fr){const e=$(id);if(!e)return;const C=+e.getAttribute('stroke-dasharray');
+  if(rprev[id]!==undefined&&fr<rprev[id]){e.style.transition='none';e.getBoundingClientRect&&e.getBoundingClientRect();setTimeout(()=>{e.style.transition='stroke-dashoffset 1s linear'},60)}
+  rprev[id]=fr;e.setAttribute('stroke-dashoffset',(C*(1-fr)).toFixed(2))}
+function updClockStyle(n,h,mi,s){const cs=cfg.cs||'classic';
+  if(cs==='gear'){const gb=Date.now()/1000*3;GEARS.forEach(g=>{const e=$(g.id);if(!e)return;let a;if(g.phi==null)a=gb;else a=-(20/g.N)*gb+g.phi*(1+20/g.N)+180/g.N;e.style.transform='rotate('+a.toFixed(2)+'deg)'})}
+  else if(cs==='rings'){setRing('rS',(s+1)/60);setRing('rM',(mi+s/60)/60);setRing('rH',((h%12)+mi/60)/12);const w=$('ckw'),d=$('ckd');if(w){w.textContent=ABBR[dow(n)];d.textContent=n.getDate()}}}
+function miniClock(c){const g='stroke="currentColor" fill="none" stroke-linecap="round"';let b='';
+  if(c==='classic')b='<circle cx="30" cy="30" r="27" '+g+' stroke-width="2"/>'+[0,1,2,3].map(i=>{const a=i*Math.PI/2;return'<line x1="'+(30+21*Math.sin(a))+'" y1="'+(30-21*Math.cos(a))+'" x2="'+(30+25*Math.sin(a))+'" y2="'+(30-25*Math.cos(a))+'" '+g+' stroke-width="2"/>'}).join('')+'<path d="M30 30V16M30 30L40 36" '+g+' stroke-width="2.5"/>';
+  else if(c==='modern')b='<circle cx="30" cy="30" r="27" '+g+' stroke-width="1"/>'+[0,1,2,3].map(i=>{const a=i*Math.PI/2;return'<line x1="'+(30+19*Math.sin(a))+'" y1="'+(30-19*Math.cos(a))+'" x2="'+(30+24*Math.sin(a))+'" y2="'+(30-24*Math.cos(a))+'" '+g+' stroke-width="3"/>'}).join('')+'<path d="M30 30V14M30 30L42 30" '+g+' stroke-width="1.5"/>';
+  else if(c==='gear')b='<path d="'+gearPath(12,2.5,30,30)+'" '+g+' stroke-width="1.5"/><circle cx="30" cy="30" r="7" '+g+' stroke-width="1.5"/><circle cx="30" cy="30" r="2" fill="currentColor"/>';
+  else b=[[26,.9],[19,.65],[12,.4]].map(r=>{const C=2*Math.PI*r[0];return'<circle cx="30" cy="30" r="'+r[0]+'" '+g+' stroke-width="4" stroke-dasharray="'+(C*r[1]).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 30 30)"/>'}).join('');
+  return'<svg viewBox="0 0 60 60" width="38" height="38" aria-hidden="true">'+b+'</svg>'}
+function tick(){const n=new Date(),h=n.getHours(),mi=n.getMinutes(),s=n.getSeconds();
+  $('hh').setAttribute('transform','rotate('+((h%12)*30+mi*.5)+' 150 150)');$('mh').setAttribute('transform','rotate('+(mi*6+s*.1)+' 150 150)');$('sh').setAttribute('transform','rotate('+(s*6)+' 150 150)');
+  $('dig').textContent=cfg.h12?((h%12)||12)+':'+pad(mi)+':'+pad(s)+' '+(h<12?'π.μ.':'μ.μ.'):pad(h)+':'+pad(mi)+':'+pad(s);$('dd').textContent=NAMES[dow(n)]+' '+n.getDate()+' '+MONTHS[n.getMonth()]+' '+n.getFullYear();
+  $('hi').textContent=h<5?'Καληνύχτα':h<12?'Καλημέρα':h<18?'Καλό απόγευμα':'Καλησπέρα';
+  updClockStyle(n,h,mi,s);if(tk()!==lastK)refresh();else updTimer()}
+
+loadLocal();if(self.navigator&&navigator.serviceWorker&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));applyTheme();{const x=rgbHsl(hexRgb(cfg.acc));cu={h:x[0],s:x[1],l:x[2]}}
+buildLayout();renderAll();tick();setInterval(tick,1000);updPill();initCloud();
+</script>
+</body>
+</html>
